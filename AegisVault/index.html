@@ -423,7 +423,6 @@
                         <div class="flex flex-wrap items-center gap-2 relative z-30">
                             <button type="button" id="presetLinuxBtn" onclick="loadHashPreset('linux')" class="gloss-pill-dark magnetic-btn cursor-pointer px-3.5 py-2 rounded-full text-xs font-bold transition-all">Linux /etc/shadow</button>
                             <button type="button" id="presetWindowsBtn" onclick="loadHashPreset('windows')" class="frosted-glass magnetic-btn cursor-pointer px-3.5 py-2 rounded-full text-xs font-bold text-espresso transition-all">Windows SAM</button>
-                            <button type="button" id="presetSyntheticBtn" onclick="loadHashPreset('synthetic')" class="frosted-glass magnetic-btn cursor-pointer px-3.5 py-2 rounded-full text-xs font-bold text-espresso transition-all">Synthetic Demo</button>
                             <label for="hashFileInput" id="uploadHashBtn" class="frosted-glass magnetic-btn cursor-pointer px-4 py-2 rounded-full text-xs font-bold text-espresso transition-all inline-flex items-center">Upload File</label>
                             <input id="hashFileInput" type="file" accept=".txt,.shadow,.sam,.pwdump,.hash,.csv" onchange="handleHashFile(event)" class="hidden">
                         </div>
@@ -439,7 +438,6 @@
                         </div>
 
                         <textarea id="hashRawInput" rows="4" oninput="onManualHashEdit()" class="gloss-input w-full p-3.5 rounded-2xl font-mono text-xs text-espresso leading-relaxed"></textarea>
-                        <p class="text-[11px] text-taupe">Public deployment: use synthetic examples only. Do not upload real employee or customer credential exports.</p>
 
                         <div id="hashTableContainer" class="overflow-x-auto rounded-2xl border border-white/25 bg-white/5 backdrop-blur-md">
                             <table class="w-full text-left border-collapse text-xs">
@@ -638,8 +636,8 @@
                                 <thead>
                                     <tr class="border-b border-current/10 bg-white/10 font-mono text-[11px] uppercase text-taupe">
                                         <th class="py-2.5 px-4">Account</th>
-                                        <th class="py-2.5 px-4">Hash Format</th>
-                                        <th class="py-2.5 px-4">Assessment Status</th>
+                                        <th class="py-2.5 px-4">Hash Primitive</th>
+                                        <th class="py-2.5 px-4">Simulation Status</th>
                                         <th class="py-2.5 px-4">Recommended Mitigation</th>
                                     </tr>
                                 </thead>
@@ -915,8 +913,7 @@
                 'Lab_User_01:1004:aad3b435b51404eeaad3b435b51404ee:31d6cfe0d16ae931b73c59d7e0c089c0:::',
                 'SVC_Backup:1008:e52cac67419a9a224a3b108f3fa6cb6d:64f12cddaa88057e06a81b54e73b949b:::',
                 'Guest_Audit:501:aad3b435b51404eeaad3b435b51404ee:209c6174da490caeb422f3fa5a7ae634:::'
-            ].join('\n'),
-            synthetic: '5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8'
+            ].join('\n')
         };
 
         let extractedHashes = [];
@@ -936,16 +933,14 @@
         function setHashSourcePill(sourceType, labelText) {
             const statusEl = document.getElementById('hashSourceStatus');
             if (statusEl) statusEl.textContent = labelText;
-            const buttons = {
-                linux: document.getElementById('presetLinuxBtn'),
-                windows: document.getElementById('presetWindowsBtn'),
-                synthetic: document.getElementById('presetSyntheticBtn')
-            };
-            const activeClass = 'gloss-pill-dark magnetic-btn cursor-pointer px-3.5 py-2 rounded-full text-xs font-bold transition-all';
-            const inactiveClass = 'frosted-glass magnetic-btn cursor-pointer px-3.5 py-2 rounded-full text-xs font-bold text-espresso transition-all';
-            Object.entries(buttons).forEach(([key, button]) => {
-                if (button) button.className = sourceType === key ? activeClass : inactiveClass;
-            });
+            const linuxBtn = document.getElementById('presetLinuxBtn');
+            const winBtn = document.getElementById('presetWindowsBtn');
+            if (linuxBtn && winBtn) {
+                const activeClass = 'gloss-pill-dark magnetic-btn cursor-pointer px-3.5 py-2 rounded-full text-xs font-bold transition-all';
+                const inactiveClass = 'frosted-glass magnetic-btn cursor-pointer px-3.5 py-2 rounded-full text-xs font-bold text-espresso transition-all';
+                linuxBtn.className = sourceType === 'linux' ? activeClass : inactiveClass;
+                winBtn.className = sourceType === 'windows' ? activeClass : inactiveClass;
+            }
         }
 
         function triggerHashTableFlash() {
@@ -960,25 +955,15 @@
             const targetInput = document.getElementById('hashRawInput');
             if (!targetInput) return;
             targetInput.value = HASH_PRESETS[type] || HASH_PRESETS.linux;
-            const labels = {
-                windows: 'Loaded: Synthetic Windows SAM records',
-                synthetic: 'Loaded: Synthetic SHA-256 demo',
-                linux: 'Loaded: Synthetic Linux-style records'
-            };
-            setHashSourcePill(type, labels[type] || 'Loaded records');
+            setHashSourcePill(type, type === 'windows' ? 'Loaded: Windows SAM Hive' : 'Loaded: Linux /etc/shadow');
             parseHashInput();
             triggerHashTableFlash();
-            if (!silent) showStudioToast(labels[type] || 'Loaded records');
+            if (!silent) showStudioToast(type === 'windows' ? 'Switched to Windows SAM Hive' : 'Switched to Linux /etc/shadow (skipped locked root & guest)');
         }
 
         function handleHashFile(e) {
             const file = e.target.files?.[0];
             if (!file) return;
-            if (file.size > 1000000) {
-                showStudioToast('File exceeds the 1 MB import limit.');
-                e.target.value = '';
-                return;
-            }
             const reader = new FileReader();
             reader.onload = ev => {
                 const targetInput = document.getElementById('hashRawInput');
@@ -1234,8 +1219,8 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('auditDateStamp').textContent = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-            loadSafeCandidateDemo();
-            loadHashPreset('synthetic', true);
+            generateWordlist();
+            loadHashPreset('linux', true);
             populateSimTargets();
             evaluatePasswordStrength();
             goToSlide(0);
