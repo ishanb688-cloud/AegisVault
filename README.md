@@ -52,7 +52,7 @@ These components operate as one integrated assessment system.
 ## Technology Stack
 
 **Backend**
-- Python
+- Python 3.12.16 deployment baseline
 - FastAPI
 - Pydantic
 - Uvicorn
@@ -111,6 +111,7 @@ AegisVault/
 ├── render.yaml
 ├── README.md
 └── AegisVault/
+    ├── .python-version
     ├── app.py
     ├── index.html
     ├── requirements.txt
