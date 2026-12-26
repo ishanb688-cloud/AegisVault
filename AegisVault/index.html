@@ -1176,7 +1176,7 @@
             pct.textContent = '35%'; bar.style.width = '35%'; speed.textContent = 'Backend'; time.textContent = 'Processing';
             outcome.textContent = 'The backend is inspecting supplied records and testing a bounded candidate list. No live extraction or brute-force operation is performed.';
             try {
-                const response = await fetch('/api/assessment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ records: records, candidate_words: wordlistCandidates.slice(0, 5000), include_common_candidates: true }) });
+                const response = await fetch('/api/assessment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ records: records, candidate_words: wordlistCandidates.filter(value => value.length <= 128).slice(0, 5000), include_common_candidates: true }) });
                 const payload = await response.json().catch(() => ({}));
                 if (!response.ok) { const detail = Array.isArray(payload.detail) ? payload.detail.map(x => x.msg || 'Invalid input').join('; ') : (payload.detail || 'HTTP ' + response.status); throw new Error(detail); }
                 lastAssessmentResult = payload; refreshAuditReport();
