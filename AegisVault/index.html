@@ -391,6 +391,7 @@
                             </div>
                             <div class="flex flex-wrap gap-2">
                                 <button type="button" onclick="loadSafeCandidateDemo()" class="magnetic-btn gloss-pill-dark px-4 py-2.5 rounded-xl text-xs font-bold">Load synthetic demo set</button>
+                                <button type="button" onclick="loadAlternateCandidateDemo()" class="magnetic-btn gloss-pill-dark px-4 py-2.5 rounded-xl text-xs font-bold">Load alternate synthetic set</button>
                                 <button type="button" onclick="document.getElementById('candidateInput').value=''; generateWordlist()" class="magnetic-btn gloss-pill-dark px-4 py-2.5 rounded-xl text-xs font-bold">Clear set</button>
                             </div>
                             <div class="rounded-xl border border-white/15 bg-white/5 p-4 text-xs text-taupe leading-relaxed">
@@ -853,6 +854,17 @@
                 'welcome',
                 'admin',
                 'LabPass123!'
+            ].join('\n');
+            generateWordlist();
+        }
+
+        function loadAlternateCandidateDemo() {
+            document.getElementById('candidateInput').value = [
+                'Copper-Falcon-Demo-2026!',
+                'Orbit-Lantern-Sample-42',
+                'Mango-Quartz-Test-731',
+                'Velvet-Comet-Example-88',
+                'Riverstone-Cloud-Demo-19'
             ].join('\n');
             generateWordlist();
         }
