@@ -1,14 +1,17 @@
-"""Single orchestration path for AegisVault assessments."""
+"""Single orchestration path for bounded, authorised offline assessments."""
 import time
+
 from fastapi import APIRouter
-from .models import AssessmentRequest
-from .hash_inspector import parse_record
+
 from .dictionary_engine import generate_candidates
-from .verification import verify_candidates
-from .strength_analyzer import analyze_password
+from .hash_inspector import parse_record
+from .models import AssessmentRequest
 from .report import build_report
+from .strength_analyzer import analyze_password
+from .verification import verify_candidates
 
 router = APIRouter(prefix="/api", tags=["Assessment"])
+
 
 @router.post("/assessment")
 def create_assessment(request: AssessmentRequest):
@@ -19,34 +22,49 @@ def create_assessment(request: AssessmentRequest):
         include_common=request.include_common_candidates,
     )
     findings = []
+
     for index, line in enumerate(request.records, start=1):
         parsed = parse_record(line, index)
         if parsed is None:
             continue
+
         if parsed["status"] == "locked":
-            parsed["hash_info"] = {"algorithm": "Locked account", "risk": "unknown",
-                                   "note": "No usable password hash is present."}
-            parsed["verification"] = {"status": "not_testable", "match": None, "attempts": 0}
+            parsed["hash_info"] = {
+                "algorithm": "Locked account",
+                "risk": "unknown",
+                "note": "No usable password hash is present.",
+            }
+            parsed["verification"] = {
+                "status": "not_testable",
+                "match": None,
+                "attempts": 0,
+            }
             parsed["password_quality"] = None
         else:
-            info = parsed["hash_info"]
-            verification_input = dict(info)
+            verification_input = dict(parsed["hash_info"])
             verification_input["digest"] = parsed["hash"]
-            parsed["verification"] = verify_candidates(verification_input, candidates)
+            verification = verify_candidates(verification_input, candidates)
+            matched_candidate = verification.get("match")
             parsed["password_quality"] = (
-                analyze_password(parsed["verification"]["match"])
-                if parsed["verification"]["match"] is not None else None
+                analyze_password(matched_candidate) if matched_candidate is not None else None
             )
-        # Never return the supplied digest in the assessment response.
+            # A match is evidence for the operator, but never return the plaintext candidate.
+            verification["match_redacted"] = matched_candidate is not None
+            verification["match"] = None
+            parsed["verification"] = verification
+
         parsed.pop("hash", None)
         findings.append(parsed)
+
     elapsed = time.perf_counter() - started
     report_text = build_report(findings, len(candidates), elapsed)
     return {
         "status": "completed",
         "summary": {
             "records": len(findings),
-            "verified_matches": sum(x["verification"]["status"] == "verified_match" for x in findings),
+            "verified_matches": sum(
+                item["verification"]["status"] == "verified_match" for item in findings
+            ),
             "candidate_count": len(candidates),
             "elapsed_seconds": round(elapsed, 6),
         },
