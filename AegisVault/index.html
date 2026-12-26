@@ -389,21 +389,21 @@
                             <div class="space-y-3">
                                 <div>
                                     <label for="dictName" class="block text-xs font-bold text-espresso mb-1">Target Name / Username</label>
-                                    <input id="dictName" type="text" value="ishan" oninput="generateWordlist()" class="gloss-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs sm:text-sm text-espresso">
+                                    <input id="dictName" type="text" value="" oninput="generateWordlist()" class="gloss-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs sm:text-sm text-espresso">
                                 </div>
                                 <div class="grid grid-cols-2 gap-3">
                                     <div>
                                         <label for="dictDob" class="block text-xs font-bold text-espresso mb-1">DOB (DDMMYYYY)</label>
-                                        <input id="dictDob" type="text" value="15082005" oninput="generateWordlist()" class="gloss-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs sm:text-sm text-espresso">
+                                        <input id="dictDob" type="text" value="" oninput="generateWordlist()" class="gloss-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs sm:text-sm text-espresso">
                                     </div>
                                     <div>
                                         <label for="dictPet" class="block text-xs font-bold text-espresso mb-1">Pet / Nickname</label>
-                                        <input id="dictPet" type="text" value="tommy" oninput="generateWordlist()" class="gloss-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs sm:text-sm text-espresso">
+                                        <input id="dictPet" type="text" value="" oninput="generateWordlist()" class="gloss-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs sm:text-sm text-espresso">
                                     </div>
                                 </div>
                                 <div>
                                     <label for="dictCompany" class="block text-xs font-bold text-espresso mb-1">Extra Keyword (University / Org)</label>
-                                    <input id="dictCompany" type="text" value="chanakya" oninput="generateWordlist()" class="gloss-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs sm:text-sm text-espresso">
+                                    <input id="dictCompany" type="text" value="" oninput="generateWordlist()" class="gloss-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs sm:text-sm text-espresso">
                                 </div>
                             </div>
 
@@ -431,7 +431,7 @@
                                 <button type="button" onclick="downloadWordlistTxt()" class="magnetic-btn gloss-pill-dark px-4 py-1.5 rounded-full text-xs font-bold">Export generated_wordlist.txt</button>
                             </div>
 
-                            <input id="wordlistFilter" type="text" oninput="renderWordlistPreview()" placeholder="Search corpus (e.g., ishan123, 15082005, !$han, tommy)..." class="gloss-input w-full px-3.5 py-2 rounded-xl font-mono text-xs text-espresso">
+                            <input id="wordlistFilter" type="text" oninput="renderWordlistPreview()" placeholder="Search generated candidate strings..." class="gloss-input w-full px-3.5 py-2 rounded-xl font-mono text-xs text-espresso">
 
                             <div id="wordlistBox" class="warm-scroll flex-1 bg-black/50 border border-white/15 text-espresso rounded-2xl p-4 font-mono text-xs max-h-[300px] overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5"></div>
                         </div>
@@ -575,9 +575,9 @@
                             <h2 class="font-serif italic font-bold text-3xl sm:text-4xl text-espresso mt-0.5">Password Strength Analyzer</h2>
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <button type="button" onclick="setStrengthPreset('ishan123')" class="frosted-glass magnetic-btn px-3 py-1.5 rounded-full text-xs font-mono font-bold text-merlot">ishan123</button>
-                            <button type="button" onclick="setStrengthPreset('Tommy2025!')" class="frosted-glass magnetic-btn px-3 py-1.5 rounded-full text-xs font-mono font-bold text-bronze">Tommy2025!</button>
-                            <button type="button" onclick="setStrengthPreset('xQ9$mP2#vL7!zR4w')" class="frosted-glass magnetic-btn px-3 py-1.5 rounded-full text-xs font-mono font-bold text-slateindigo">xQ9$mP2#vL7!zR4w</button>
+                            <button type="button" onclick="setStrengthPreset('password123')" class="frosted-glass magnetic-btn px-3 py-1.5 rounded-full text-xs font-mono font-bold text-merlot">Weak sample</button>
+                            <button type="button" onclick="setStrengthPreset('ExamplePass2026!')" class="frosted-glass magnetic-btn px-3 py-1.5 rounded-full text-xs font-mono font-bold text-bronze">Mixed sample</button>
+                            <button type="button" onclick="setStrengthPreset('R7#qL9!vT2@xM5p')" class="frosted-glass magnetic-btn px-3 py-1.5 rounded-full text-xs font-mono font-bold text-slateindigo">Long sample</button>
                         </div>
                     </div>
 
@@ -585,7 +585,7 @@
                         <div data-reveal class="frosted-glass lg:col-span-7 rounded-3xl p-6 space-y-5">
                             <div>
                                 <label for="strengthPwdInput" class="block text-xs font-bold text-espresso mb-1.5">Enter Password or Multi-Word Passphrase</label>
-                                <input id="strengthPwdInput" type="text" value="ishan123" oninput="evaluatePasswordStrength()" placeholder="Type a password to analyze Shannon entropy..." class="gloss-input w-full px-4 py-3 rounded-2xl font-mono text-sm text-espresso">
+                                <input id="strengthPwdInput" type="text" value="password123" oninput="evaluatePasswordStrength()" placeholder="Type a password to analyze Shannon entropy..." class="gloss-input w-full px-4 py-3 rounded-2xl font-mono text-sm text-espresso">
                             </div>
 
                             <div class="flex items-center gap-5">
@@ -1022,7 +1022,7 @@
             ].join('\n'),
             windows: [
                 'Administrator:500:aad3b435b51404eeaad3b435b51404ee:8846f7eaee8fb117ad06bdd830b7586c:::',
-                'Ishan_Lab:1004:aad3b435b51404eeaad3b435b51404ee:31d6cfe0d16ae931b73c59d7e0c089c0:::',
+                'Lab_User_01:1004:aad3b435b51404eeaad3b435b51404ee:31d6cfe0d16ae931b73c59d7e0c089c0:::',
                 'SVC_Backup:1008:e52cac67419a9a224a3b108f3fa6cb6d:64f12cddaa88057e06a81b54e73b949b:::',
                 'Guest_Audit:501:aad3b435b51404eeaad3b435b51404ee:209c6174da490caeb422f3fa5a7ae634:::'
             ].join('\n')
