@@ -860,7 +860,7 @@
 
         let lastGeneratedSyntheticSet = '';
 
-        function loadAlternateCandidateDemo() {
+        async function loadAlternateCandidateDemo() {
             const adjectives = ['Amber', 'Brisk', 'Clever', 'Distant', 'Golden', 'Hidden', 'Jolly', 'Lunar', 'Misty', 'Quiet', 'Silver', 'Swift', 'Velvet', 'Witty', 'Zephyr'];
             const nouns = ['Badger', 'Comet', 'Falcon', 'Harbor', 'Lantern', 'Maple', 'Meadow', 'Orbit', 'Quartz', 'River', 'Summit', 'Tiger', 'Willow', 'Cedar', 'Pebble'];
             const themes = ['Archive', 'Beacon', 'Canvas', 'Drift', 'Ember', 'Forest', 'Garden', 'Horizon', 'Island', 'Junction', 'Kernel', 'Meadow', 'Nimbus', 'Voyage', 'Workshop'];
@@ -891,6 +891,24 @@
             lastGeneratedSyntheticSet = serialized;
             document.getElementById('candidateInput').value = serialized;
             generateWordlist();
+
+            // Keep each fresh candidate set paired with a matching synthetic SHA-256 record.
+            // This makes the demo reproducible per click without reusing a fixed plaintext.
+            try {
+                const encoder = new TextEncoder();
+                const digestBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(candidates[0]));
+                const digestHex = Array.from(new Uint8Array(digestBuffer), byte => byte.toString(16).padStart(2, '0')).join('');
+                const hashInput = document.getElementById('hashRawInput');
+                if (hashInput) {
+                    hashInput.value = digestHex;
+                    setHashSourcePill('synthetic', 'Loaded: Matching fresh synthetic SHA-256 demo');
+                    parseHashInput();
+                    triggerHashTableFlash();
+                }
+                showStudioToast('Fresh set generated with a matching synthetic hash. Run the assessment.');
+            } catch (error) {
+                showStudioToast('Fresh candidates generated, but matching hash setup failed. Reload the Synthetic Demo preset.');
+            }
         }
 
         function generateWordlist() {
