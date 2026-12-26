@@ -443,7 +443,7 @@
                     <div data-reveal class="flex flex-wrap items-end justify-between gap-4">
                         <div>
                             <div class="font-mono text-xs uppercase tracking-widest text-bronze font-semibold">Module 03 &bull; hash_tools.py</div>
-                            <h2 class="font-serif italic font-bold text-3xl sm:text-4xl text-espresso mt-0.5">Hash Inspector &amp; Extractor</h2>
+                            <h2 class="font-serif italic font-bold text-3xl sm:text-4xl text-espresso mt-0.5">Hash Inspector &amp; Record Parser</h2>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 relative z-30">
                             <button type="button" id="presetLinuxBtn" onclick="loadHashPreset('linux')" class="gloss-pill-dark magnetic-btn cursor-pointer px-3.5 py-2 rounded-full text-xs font-bold transition-all">Linux /etc/shadow</button>
@@ -571,7 +571,7 @@
                         <div data-reveal class="frosted-glass lg:col-span-7 rounded-3xl p-6 space-y-5">
                             <div>
                                 <label for="strengthPwdInput" class="block text-xs font-bold text-espresso mb-1.5">Enter Password or Multi-Word Passphrase</label>
-                                <input id="strengthPwdInput" type="text" value="password123" oninput="evaluatePasswordStrength()" placeholder="Type a password to analyze Shannon entropy..." class="gloss-input w-full px-4 py-3 rounded-2xl font-mono text-sm text-espresso">
+                                <input id="strengthPwdInput" type="text" value="password123" oninput="evaluatePasswordStrength()" placeholder="Type a password to view a character-pool estimate..." class="gloss-input w-full px-4 py-3 rounded-2xl font-mono text-sm text-espresso">
                             </div>
 
                             <div class="flex items-center gap-5">
@@ -582,7 +582,7 @@
                                     </svg>
                                     <div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
                                         <span id="entropyRingNum" class="font-mono text-sm font-extrabold text-espresso">0</span>
-                                        <span class="font-mono text-[9px] uppercase text-taupe mt-0.5">bits</span>
+                                        <span class="font-mono text-[9px] uppercase text-taupe mt-0.5">upper bound</span>
                                     </div>
                                 </div>
 
@@ -1231,22 +1231,22 @@
                 title.className = 'text-taupe';
                 ring.style.stroke = '#9EA6BC';
             } else if (rating === 'Very Weak' || rating === 'Weak') {
-                title.textContent = `${rating} — Entropy ~${entropy} bits`;
+                title.textContent = `${rating} — Upper bound ~${entropy} bits`;
                 title.className = 'text-merlot';
                 ring.style.stroke = '#C97A8B';
                 segs[0].className = 'rounded-full bg-merlot transition-colors duration-300';
             } else if (rating === 'Moderate') {
-                title.textContent = `Moderate — Entropy ~${entropy} bits`;
+                title.textContent = `Moderate — Upper bound ~${entropy} bits`;
                 title.className = 'text-bronze';
                 ring.style.stroke = '#D6DCEB';
                 segs[0].className = segs[1].className = 'rounded-full bg-bronze transition-colors duration-300';
             } else if (rating === 'Strong') {
-                title.textContent = `Strong — Entropy ~${entropy} bits`;
+                title.textContent = `Strong — Upper bound ~${entropy} bits`;
                 title.className = 'text-slateindigo';
                 ring.style.stroke = '#B7B3D6';
                 segs[0].className = segs[1].className = segs[2].className = 'rounded-full bg-slateindigo transition-colors duration-300';
             } else {
-                title.textContent = `Very Strong — Entropy ~${entropy} bits`;
+                title.textContent = `Very Strong — Upper bound ~${entropy} bits`;
                 title.className = 'text-espresso';
                 ring.style.stroke = '#F3F5FA';
                 segs.forEach(s => s.className = 'rounded-full bg-espresso transition-colors duration-300');
