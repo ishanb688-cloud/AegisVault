@@ -125,13 +125,13 @@ AegisVault/
 ### 1. Clone the repository
 
 ```bash
-git clone -b fresh-rebuild https://github.com/ishanb688-cloud/AegisVault.git
+git clone https://github.com/ishanb688-cloud/AegisVault.git
 ```
 
 ### 2. Open the project directory
 
 ```bash
-cd AegisVault
+cd AegisVault\AegisVault
 ```
 
 ### 3. Create a virtual environment
@@ -188,10 +188,10 @@ POST /api/assessment
 
 It accepts structured assessment input and returns a consolidated report.
 
-The current request model supports:
+The request model enforces a maximum of 100 records, 8,192 characters per record, 5,000 candidate words, and 128 characters per candidate. The current request model supports:
 
 - `records`: credential or hash records supplied for inspection.
-- `candidate_words`: bounded candidate passwords for offline verification.
+- `candidate_words`: bounded candidate strings for offline verification. Verified candidate plaintext is not returned by the API.
 - `include_common_candidates`: whether the built-in common candidate sample should be included.
 
 Use the interactive API documentation at `/docs` to inspect the exact request schema and response structure.
@@ -204,13 +204,15 @@ Run the automated test suite using:
 python -m pytest -v
 ```
 
-Tests are intended to cover:
+The GitHub Actions workflow runs the test suite on pushes and pull requests. Tests cover:
 
 - Application health checks.
 - Supported SHA-256 candidate verification.
 - Unmatched candidate handling.
 - Ambiguous hash identification.
 - Locked account handling.
+- Request-size validation and plaintext-match redaction.
+- Deterministic candidate generation.
 
 Test execution and results should be verified in the local environment before presenting the project as fully tested.
 
