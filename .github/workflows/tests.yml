@@ -21,5 +21,15 @@ jobs:
           cache-dependency-path: AegisVault/requirements.txt
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
+      - name: Validate frontend JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script\\s*>", html, flags=re.IGNORECASE)
+          Path("/tmp/aegisvault-inline.js").write_text("\\n".join(script for script in scripts if script.strip()), encoding="utf-8")
+          PY
+          node --check /tmp/aegisvault-inline.js
       - name: Run tests
         run: python -m pytest -q
