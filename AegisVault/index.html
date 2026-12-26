@@ -333,8 +333,8 @@
                             <div id="lensCardsWrapper" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                                 <div id="redCard" class="glass-tile rounded-2xl p-4 border-l-4 border-l-merlot space-y-1.5">
                                     <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-merlot">Red Team Offense</div>
-                                    <div class="text-sm font-bold text-espresso">Targeted Dictionary &amp; Hash Recovery</div>
-                                    <p class="text-xs text-taupe leading-relaxed">Generates candidate patterns for authorised offline assessment. Raw SHA-256 is the only hash format currently verified.</p>
+                                    <div class="text-sm font-bold text-espresso">Bounded Candidate Verification</div>
+                                    <p class="text-xs text-taupe leading-relaxed">Tests an approved candidate set against authorised offline records. Raw SHA-256 is the only hash format currently verified.</p>
                                 </div>
                                 <div id="blueCard" class="glass-tile rounded-2xl p-4 border-l-4 border-l-slateindigo space-y-1.5">
                                     <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-slateindigo">Blue Team Defense</div>
@@ -360,9 +360,9 @@
                                 <path d="M445 38 V98 H265 H85" fill="none" style="stroke: var(--accent-secondary);" stroke-width="2" class="flow-line-animated" />
 
                                 <g onclick="goToSlide(0)" class="cursor-pointer"><rect x="20" y="16" width="130" height="44" rx="14" style="fill: var(--bg-elevated); stroke: var(--accent-primary);" stroke-width="1.3" /><text x="85" y="34" text-anchor="middle" font-family="JetBrains Mono" font-size="9" style="fill: var(--accent-primary);" font-weight="600">01 INPUT</text><text x="85" y="48" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="11" style="fill: var(--text-primary);" font-weight="700">Target Scope</text></g>
-                                <g onclick="goToSlide(1)" class="cursor-pointer"><rect x="200" y="16" width="130" height="44" rx="14" style="fill: var(--bg-elevated); stroke: var(--accent-primary);" stroke-width="1.3" /><text x="265" y="34" text-anchor="middle" font-family="JetBrains Mono" font-size="9" style="fill: var(--accent-primary);" font-weight="600">02 MUTATE</text><text x="265" y="48" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="11" style="fill: var(--text-primary);" font-weight="700">Wordlist Engine</text></g>
-                                <g onclick="goToSlide(2)" class="cursor-pointer"><rect x="380" y="16" width="130" height="44" rx="14" style="fill: var(--bg-elevated); stroke: var(--accent-primary);" stroke-width="1.3" /><text x="445" y="34" text-anchor="middle" font-family="JetBrains Mono" font-size="9" style="fill: var(--accent-primary);" font-weight="600">03 EXTRACT</text><text x="445" y="48" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="11" style="fill: var(--text-primary);" font-weight="700">Shadow / SAM</text></g>
-                                <g onclick="goToSlide(3)" class="cursor-pointer"><rect x="380" y="76" width="130" height="44" rx="14" style="fill: var(--bg-elevated); stroke: var(--accent-secondary);" stroke-width="1.3" /><text x="445" y="94" text-anchor="middle" font-family="JetBrains Mono" font-size="9" style="fill: var(--accent-secondary);" font-weight="600">04 SIMULATE</text><text x="445" y="108" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="11" style="fill: var(--text-primary);" font-weight="700">Attack Sandbox</text></g>
+                                <g onclick="goToSlide(1)" class="cursor-pointer"><rect x="200" y="16" width="130" height="44" rx="14" style="fill: var(--bg-elevated); stroke: var(--accent-primary);" stroke-width="1.3" /><text x="265" y="34" text-anchor="middle" font-family="JetBrains Mono" font-size="9" style="fill: var(--accent-primary);" font-weight="600">02 CANDIDATES</text><text x="265" y="48" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="11" style="fill: var(--text-primary);" font-weight="700">Candidate Set</text></g>
+                                <g onclick="goToSlide(2)" class="cursor-pointer"><rect x="380" y="16" width="130" height="44" rx="14" style="fill: var(--bg-elevated); stroke: var(--accent-primary);" stroke-width="1.3" /><text x="445" y="34" text-anchor="middle" font-family="JetBrains Mono" font-size="9" style="fill: var(--accent-primary);" font-weight="600">03 INSPECT</text><text x="445" y="48" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="11" style="fill: var(--text-primary);" font-weight="700">Record Parser</text></g>
+                                <g onclick="goToSlide(3)" class="cursor-pointer"><rect x="380" y="76" width="130" height="44" rx="14" style="fill: var(--bg-elevated); stroke: var(--accent-secondary);" stroke-width="1.3" /><text x="445" y="94" text-anchor="middle" font-family="JetBrains Mono" font-size="9" style="fill: var(--accent-secondary);" font-weight="600">04 VERIFY</text><text x="445" y="108" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="11" style="fill: var(--text-primary);" font-weight="700">Verification Engine</text></g>
                                 <g onclick="goToSlide(4)" class="cursor-pointer"><rect x="200" y="76" width="130" height="44" rx="14" style="fill: var(--bg-elevated); stroke: var(--accent-secondary);" stroke-width="1.3" /><text x="265" y="94" text-anchor="middle" font-family="JetBrains Mono" font-size="9" style="fill: var(--accent-secondary);" font-weight="600">05 ENTROPY</text><text x="265" y="108" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="11" style="fill: var(--text-primary);" font-weight="700">Strength Audit</text></g>
                                 <g onclick="goToSlide(5)" class="cursor-pointer"><rect x="20" y="76" width="130" height="44" rx="14" style="fill: var(--accent-primary);" /><text x="85" y="94" text-anchor="middle" font-family="JetBrains Mono" font-size="9" style="fill: var(--bg-base);" font-weight="700">06 DELIVER</text><text x="85" y="108" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="11" style="fill: var(--bg-base);" font-weight="800">Executive Report</text></g>
                             </svg>
@@ -371,78 +371,53 @@
                 </div>
             </section>
 
-            <!-- WINDOW 02: DICTIONARY GENERATOR (Matches dictionary_generator.py) -->
-            <section id="win-1" class="slide-window window-inactive" aria-label="Window 02 Dictionary Generator">
+            <!-- WINDOW 02: CANDIDATE SET -->
+            <section id="win-1" class="slide-window window-inactive" aria-label="Window 02 Candidate Set Manager">
                 <div class="max-w-5xl mx-auto space-y-6 pb-8">
                     <div data-reveal class="flex flex-wrap items-end justify-between gap-4">
                         <div>
-                            <div class="font-mono text-xs uppercase tracking-widest text-bronze font-semibold">Module 02 &bull; dictionary_generator.py</div>
-                            <h2 class="font-serif italic font-bold text-3xl sm:text-4xl text-espresso mt-0.5">Custom Dictionary Generator</h2>
+                            <div class="font-mono text-xs uppercase tracking-widest text-bronze font-semibold">Module 02 &bull; Bounded Candidate Set</div>
+                            <h2 class="font-serif italic font-bold text-3xl sm:text-4xl text-espresso mt-0.5">Candidate Set Manager</h2>
+                            <p class="text-xs text-taupe mt-2">Use an approved test list or synthetic examples. Do not build lists from people's names, dates of birth, pets or other personal details.</p>
                         </div>
-                        <span class="frosted-glass px-3.5 py-1.5 rounded-full font-mono text-xs font-bold text-bronze">MUTATION ENGINE</span>
+                        <span class="frosted-glass px-3.5 py-1.5 rounded-full font-mono text-xs font-bold text-bronze">MAX 5,000 CANDIDATES</span>
                     </div>
-
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                         <div data-reveal class="frosted-glass lg:col-span-5 rounded-3xl p-6 space-y-4">
-                            <div class="space-y-3">
-                                <div>
-                                    <label for="dictName" class="block text-xs font-bold text-espresso mb-1">Target Name / Username</label>
-                                    <input id="dictName" type="text" value="" oninput="generateWordlist()" class="gloss-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs sm:text-sm text-espresso">
-                                </div>
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label for="dictDob" class="block text-xs font-bold text-espresso mb-1">DOB (DDMMYYYY)</label>
-                                        <input id="dictDob" type="text" value="" oninput="generateWordlist()" class="gloss-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs sm:text-sm text-espresso">
-                                    </div>
-                                    <div>
-                                        <label for="dictPet" class="block text-xs font-bold text-espresso mb-1">Pet / Nickname</label>
-                                        <input id="dictPet" type="text" value="" oninput="generateWordlist()" class="gloss-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs sm:text-sm text-espresso">
-                                    </div>
-                                </div>
-                                <div>
-                                    <label for="dictCompany" class="block text-xs font-bold text-espresso mb-1">Extra Keyword (University / Org)</label>
-                                    <input id="dictCompany" type="text" value="" oninput="generateWordlist()" class="gloss-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs sm:text-sm text-espresso">
-                                </div>
+                            <div>
+                                <label for="candidateInput" class="block text-xs font-bold text-espresso mb-2">Approved candidate set</label>
+                                <textarea id="candidateInput" rows="12" oninput="generateWordlist()" placeholder="Enter one synthetic or explicitly authorised test candidate per line..." class="gloss-input w-full px-3.5 py-3 rounded-xl font-mono text-xs text-espresso leading-relaxed"></textarea>
+                                <p class="text-[11px] text-taupe mt-2">Maximum 5,000 unique entries. Each entry must be 1–128 characters. Candidate strings are sent to the configured FastAPI service during assessment.</p>
                             </div>
-
-                            <div class="space-y-2">
-                                <span class="block text-xs font-bold text-espresso">Active Mutation Transforms</span>
-                                <div class="grid grid-cols-2 gap-2">
-                                    <button type="button" data-rule="leet" onclick="toggleRule('leet')" class="rule-btn gloss-pill-dark px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-colors">Leet-Speak (i&rarr;!, s&rarr;$)</button>
-                                    <button type="button" data-rule="upper" onclick="toggleRule('upper')" class="rule-btn gloss-pill-dark px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-colors">Case Variants</button>
-                                    <button type="button" data-rule="years" onclick="toggleRule('years')" class="rule-btn gloss-pill-dark px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-colors">Suffixes &amp; DOB</button>
-                                    <button type="button" data-rule="keyboard" onclick="toggleRule('keyboard')" class="rule-btn gloss-pill-dark px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-colors">Common &amp; Walks</button>
-                                </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="loadSafeCandidateDemo()" class="magnetic-btn gloss-pill-dark px-4 py-2.5 rounded-xl text-xs font-bold">Load synthetic demo set</button>
+                                <button type="button" onclick="document.getElementById('candidateInput').value=''; generateWordlist()" class="magnetic-btn gloss-pill-dark px-4 py-2.5 rounded-xl text-xs font-bold">Clear set</button>
                             </div>
-
-                            <button type="button" onclick="generateWordlist(); showStudioToast('Synthesized ' + wordlistCandidates.length + ' wordlist candidates')" class="magnetic-btn gloss-pill-rose w-full py-3 rounded-xl text-xs sm:text-sm font-bold">
-                                Synthesize Custom Wordlist
-                            </button>
+                            <div class="rounded-xl border border-white/15 bg-white/5 p-4 text-xs text-taupe leading-relaxed">
+                                <strong class="text-espresso">Privacy guidance:</strong> Use synthetic examples for public demonstrations. Do not paste real user passwords or client password lists into a hosted instance.
+                            </div>
                         </div>
-
                         <div data-reveal class="frosted-glass lg:col-span-7 rounded-3xl p-6 flex flex-col space-y-4">
                             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-current/10 pb-3.5">
                                 <div class="flex items-center gap-2.5">
-                                    <h3 class="text-sm font-extrabold text-espresso">Generated Candidate Corpus</h3>
+                                    <h3 class="text-sm font-extrabold text-espresso">Candidate Preview</h3>
                                     <span id="wordlistCounter" class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20 text-bronze">0 candidates</span>
                                 </div>
-                                <button type="button" onclick="downloadWordlistTxt()" class="magnetic-btn gloss-pill-dark px-4 py-1.5 rounded-full text-xs font-bold">Export generated_wordlist.txt</button>
+                                <button type="button" onclick="downloadWordlistTxt()" class="magnetic-btn gloss-pill-dark px-4 py-1.5 rounded-full text-xs font-bold">Export candidate set</button>
                             </div>
-
-                            <input id="wordlistFilter" type="text" oninput="renderWordlistPreview()" placeholder="Search generated candidate strings..." class="gloss-input w-full px-3.5 py-2 rounded-xl font-mono text-xs text-espresso">
-
-                            <div id="wordlistBox" class="warm-scroll flex-1 bg-black/50 border border-white/15 text-espresso rounded-2xl p-4 font-mono text-xs max-h-[300px] overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5"></div>
+                            <input id="wordlistFilter" type="text" oninput="renderWordlistPreview()" placeholder="Filter candidate preview..." class="gloss-input w-full px-3.5 py-2 rounded-xl font-mono text-xs text-espresso">
+                            <div id="wordlistBox" class="warm-scroll flex-1 bg-black/50 border border-white/15 text-espresso rounded-2xl p-4 font-mono text-xs max-h-[420px] overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5"></div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- WINDOW 03: HASH INSPECTOR (Matches hash_tools.py) -->
+            <!-- WINDOW 03: HASH INSPECTOR -->
             <section id="win-2" class="slide-window window-inactive" aria-label="Window 03 Hash Inspector">
                 <div class="max-w-5xl mx-auto space-y-6 pb-8">
                     <div data-reveal class="flex flex-wrap items-end justify-between gap-4">
                         <div>
-                            <div class="font-mono text-xs uppercase tracking-widest text-bronze font-semibold">Module 03 &bull; hash_tools.py</div>
+                            <div class="font-mono text-xs uppercase tracking-widest text-bronze font-semibold">Module 03 &bull; core/hash_inspector.py</div>
                             <h2 class="font-serif italic font-bold text-3xl sm:text-4xl text-espresso mt-0.5">Hash Inspector &amp; Record Parser</h2>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 relative z-30">
@@ -482,13 +457,13 @@
                 </div>
             </section>
 
-            <!-- WINDOW 04: ATTACK SIMULATOR (Matches bruteforce_simulator.py & main.py) -->
+            <!-- WINDOW 04: CANDIDATE VERIFICATION -->
             <section id="win-3" class="slide-window window-inactive" aria-label="Window 04 Attack Simulator">
                 <div class="max-w-5xl mx-auto space-y-6 pb-8">
                     <div data-reveal class="flex flex-wrap items-end justify-between gap-4">
                         <div>
-                            <div class="font-mono text-xs uppercase tracking-widest text-bronze font-semibold">Module 04 &bull; bruteforce_simulator.py</div>
-                            <h2 class="font-serif italic font-bold text-3xl sm:text-4xl text-espresso mt-0.5">Controlled Attack Simulator</h2>
+                            <div class="font-mono text-xs uppercase tracking-widest text-bronze font-semibold">Module 04 &bull; core/verification.py</div>
+                            <h2 class="font-serif italic font-bold text-3xl sm:text-4xl text-espresso mt-0.5">Candidate Verification</h2>
                         </div>
                         <span id="backendEngineBadge" class="frosted-glass px-3.5 py-1.5 rounded-full font-mono text-xs font-bold text-slateindigo">
                             ENGINE: FASTAPI BACKEND
@@ -539,7 +514,7 @@
                                     <div id="simTimeMetric" class="font-mono text-sm sm:text-base font-extrabold text-bronze mt-1">&mdash;</div>
                                 </div>
                                 <div class="glass-tile rounded-2xl p-3.5">
-                                    <div class="font-mono text-[10px] uppercase text-taupe">Active Keyspace</div>
+                                    <div class="font-mono text-[10px] uppercase text-taupe">Verification Scope</div>
                                     <div id="simPoolMetric" class="font-mono text-sm sm:text-base font-extrabold text-slateindigo mt-1">62 chars</div>
                                 </div>
                             </div>
@@ -552,12 +527,12 @@
                 </div>
             </section>
 
-            <!-- WINDOW 05: STRENGTH ANALYZER (Matches strength_analyzer.py) -->
+            <!-- WINDOW 05: STRENGTH ANALYZER -->
             <section id="win-4" class="slide-window window-inactive" aria-label="Window 05 Password Strength Analyzer">
                 <div class="max-w-5xl mx-auto space-y-6 pb-8">
                     <div data-reveal class="flex flex-wrap items-end justify-between gap-4">
                         <div>
-                            <div class="font-mono text-xs uppercase tracking-widest text-bronze font-semibold">Module 05 &bull; strength_analyzer.py</div>
+                            <div class="font-mono text-xs uppercase tracking-widest text-bronze font-semibold">Module 05 &bull; core/strength_analyzer.py</div>
                             <h2 class="font-serif italic font-bold text-3xl sm:text-4xl text-espresso mt-0.5">Password Strength Analyzer</h2>
                         </div>
                         <div class="flex flex-wrap gap-2">
@@ -623,12 +598,12 @@
                 </div>
             </section>
 
-            <!-- WINDOW 06: EXECUTIVE AUDIT REPORT (Matches report_generator.py) -->
+            <!-- WINDOW 06: EXECUTIVE AUDIT REPORT -->
             <section id="win-5" class="slide-window window-inactive" aria-label="Window 06 Executive Audit Report">
                 <div class="max-w-5xl mx-auto space-y-6 pb-8">
                     <div data-reveal class="flex flex-wrap items-end justify-between gap-4">
                         <div>
-                            <div class="font-mono text-xs uppercase tracking-widest text-bronze font-semibold">Module 06 &bull; report_generator.py</div>
+                            <div class="font-mono text-xs uppercase tracking-widest text-bronze font-semibold">Module 06 &bull; core/report.py</div>
                             <h2 class="font-serif italic font-bold text-3xl sm:text-4xl text-espresso mt-0.5">Password Security Audit Report</h2>
                         </div>
                         <div class="flex flex-wrap gap-2">
@@ -868,130 +843,69 @@
             wrap.className = mode === 'both' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3.5' : 'grid grid-cols-1 gap-3.5';
         }
 
-        // MODULE 02: dictionary_generator.py exact port
-        const LEET_MAP = { a: ['a', '4', '@'], e: ['e', '3'], i: ['i', '1', '!'], o: ['o', '0'], s: ['s', '5', '$'], t: ['t', '7'] };
-        const COMMON_SUFFIXES = ['123', '1234', '@123', '!', '007', '99', '2024', '2025'];
-        const COMMON_PASSWORDS_LIST = ['password', '123456', 'qwerty', 'letmein', 'welcome', 'admin', 'iloveyou', 'monkey', 'dragon', 'football'];
-        const KEYBOARD_PATTERNS = ['qwerty', 'asdfgh', 'zxcvbn', '1qaz2wsx', 'qazwsx'];
-
-        const activeRules = { leet: true, upper: true, years: true, keyboard: true };
+        // MODULE 02: bounded, user-supplied candidate set
         let wordlistCandidates = [];
 
-        function toggleRule(ruleKey) {
-            activeRules[ruleKey] = !activeRules[ruleKey];
-            const btn = document.querySelector(`.rule-btn[data-rule="${ruleKey}"]`);
-            if (btn) {
-                btn.className = activeRules[ruleKey]
-                    ? 'rule-btn gloss-pill-dark px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-colors'
-                    : 'rule-btn px-3 py-2.5 rounded-xl text-xs font-bold text-left bg-white/10 text-taupe border border-white/20 transition-colors';
-            }
+        function loadSafeCandidateDemo() {
+            document.getElementById('candidateInput').value = [
+                'password',
+                '123456',
+                'welcome',
+                'admin',
+                'LabPass123!'
+            ].join('\n');
             generateWordlist();
         }
 
-        function leetspeakVariants(word, maxVariants = 4) {
-            const lower = word.toLowerCase();
-            let variants = new Set([lower]);
-            const positions = [];
-            for (let i = 0; i < lower.length; i++) {
-                if (LEET_MAP[lower[i]]) positions.push(i);
-            }
-            for (const i of positions) {
-                const newVariants = new Set();
-                for (const v of variants) {
-                    const subs = (i < v.length && LEET_MAP[v[i]]) ? LEET_MAP[v[i]] : [v[i]];
-                    for (const sub of subs) {
-                        newVariants.add(v.slice(0, i) + sub + v.slice(i + 1));
-                    }
-                }
-                newVariants.forEach(nv => variants.add(nv));
-                if (variants.size >= maxVariants) break;
-            }
-            return Array.from(variants).slice(0, maxVariants);
-        }
-
-        function caseVariants(word) {
-            if (!word) return [word];
-            const cap = word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
-            if (!activeRules.upper) return [word.toLowerCase()];
-            return Array.from(new Set([word.toLowerCase(), word.toUpperCase(), cap]));
-        }
-
         function generateWordlist() {
-            const name = (document.getElementById('dictName').value || '').trim().toLowerCase();
-            const dob = (document.getElementById('dictDob').value || '').trim();
-            const pet = (document.getElementById('dictPet').value || '').trim().toLowerCase();
-            const extra = (document.getElementById('dictCompany').value || '').trim().toLowerCase();
-
-            const baseWords = [];
-            if (name) baseWords.push(name);
-            if (pet) baseWords.push(pet);
-            if (extra) extra.split(/[\s,]+/).filter(Boolean).forEach(w => baseWords.push(w));
-            if (!baseWords.length) baseWords.push('user');
-
-            const candidates = new Set();
-
-            for (const word of baseWords) {
-                for (const cased of caseVariants(word)) {
-                    candidates.add(cased);
-                    if (activeRules.leet) {
-                        for (const leet of leetspeakVariants(cased)) {
-                            candidates.add(leet);
-                        }
-                    }
-                    if (activeRules.years) {
-                        for (const suffix of COMMON_SUFFIXES) {
-                            candidates.add(cased + suffix);
-                        }
-                        if (dob) {
-                            candidates.add(cased + dob);
-                            candidates.add(dob + cased);
-                            if (dob.length >= 4) {
-                                const year = dob.slice(-4);
-                                candidates.add(cased + year);
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (activeRules.keyboard) {
-                COMMON_PASSWORDS_LIST.forEach(w => candidates.add(w));
-                KEYBOARD_PATTERNS.forEach(w => candidates.add(w));
-            }
-
-            wordlistCandidates = Array.from(candidates).sort();
-            document.getElementById('wordlistCounter').textContent = `${wordlistCandidates.length} candidates`;
+            const raw = document.getElementById('candidateInput')?.value || '';
+            const unique = Array.from(new Set(raw.split(/\r?\n/).map(value => value.trim()).filter(Boolean)));
+            const accepted = unique.filter(value => value.length <= 128).slice(0, 5000);
+            const rejected = unique.length - accepted.length;
+            wordlistCandidates = accepted;
+            const counter = document.getElementById('wordlistCounter');
+            if (counter) counter.textContent = accepted.length + ' candidates' + (rejected ? ' • ' + rejected + ' excluded' : '');
             renderWordlistPreview();
             refreshAuditReport();
         }
 
         function renderWordlistPreview() {
-            const filter = (document.getElementById('wordlistFilter').value || '').toLowerCase().trim();
+            const filter = (document.getElementById('wordlistFilter')?.value || '').toLowerCase().trim();
             const box = document.getElementById('wordlistBox');
-            const filtered = filter ? wordlistCandidates.filter(w => w.toLowerCase().includes(filter)) : wordlistCandidates;
+            if (!box) return;
+            const filtered = filter ? wordlistCandidates.filter(value => value.toLowerCase().includes(filter)) : wordlistCandidates;
             if (!filtered.length) {
-                box.innerHTML = `<div class="col-span-full py-6 text-center text-taupe">No matching candidates.</div>`;
+                box.innerHTML = '<div class="col-span-full py-6 text-center text-taupe">No candidate entries to display.</div>';
                 return;
             }
-            box.innerHTML = filtered.map((word, idx) => `<div class="flex items-center gap-2.5 py-1 border-b border-white/10"><span class="text-bronze">${String(idx + 1).padStart(3, '0')}</span><span class="truncate">${escapeHtml(word)}</span></div>`).join('');
+            box.innerHTML = filtered.map((word, idx) =>
+                '<div class="flex items-center gap-2.5 py-1 border-b border-white/10"><span class="text-bronze">' +
+                String(idx + 1).padStart(3, '0') + '</span><span class="truncate">' + escapeHtml(word) + '</span></div>'
+            ).join('');
         }
 
         function downloadWordlistTxt() {
-            if (!wordlistCandidates.length) generateWordlist();
+            if (!wordlistCandidates.length) {
+                showStudioToast('Add an approved or synthetic candidate set first.');
+                return;
+            }
             const blob = new Blob([wordlistCandidates.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
             const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href = url; a.download = 'generated_wordlist.txt'; a.click();
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'AegisVault_Candidate_Set.txt';
+            a.click();
             URL.revokeObjectURL(url);
-            showStudioToast('Exported generated_wordlist.txt');
+            showStudioToast('Exported candidate set.');
         }
 
         // MODULE 03: hash_tools.py exact port
         const HASH_PRESETS = {
             linux: [
                 'root:*:19000:0:99999:7:::',
-                'ishan:$6$abcd1234$Qf3k8z9Lp2vR7wX1mN4bC6yH8jK0qW3eR5tY7uI9oP1aS3dF5gH7jK9lZ1xC3vB5nM7:19500:0:99999:7:::',
-                'testuser:$6$abcd1234$exampleHashValueHere98a7b6c5d4e3f2a1:19500:0:99999:7:::',
-                'legacy_intern:$1$salt99$5e2a8c4f0b6d1e7a3c9e5b1d7f3a:19450:0:99999:7:::',
+                'demo_user:$6$abcd1234$Qf3k8z9Lp2vR7wX1mN4bC6yH8jK0qW3eR5tY7uI9oP1aS3dF5gH7jK9lZ1xC3vB5nM7:19500:0:99999:7:::',
+                'synthetic_user:$6$abcd1234$exampleHashValueHere98a7b6c5d4e3f2a1:19500:0:99999:7:::',
+                'legacy_demo:$1$salt99$5e2a8c4f0b6d1e7a3c9e5b1d7f3a:19450:0:99999:7:::',
                 'guest:!!:19000:0:99999:7:::'
             ].join('\n'),
             windows: [
@@ -1092,11 +1006,11 @@
 
             lines.forEach((line, index) => {
                 const parts = line.split(':');
-                if (parts.length >= 4 && /^[a-fA-F0-9]{32}$/.test(parts[3])) {
-                    list.push({ user: parts[0] || `win_user_${index + 1}`, digest: parts[3], ...classifyHashDigest(parts[3], parts[2]) });
+                if (parts.length >= 4 && parts[1].length > 0 && Array.from(parts[1]).every(ch => ch >= '0' && ch <= '9') && /^[a-fA-F0-9]{32}$/.test(parts[3])) {
+                    list.push({ user: parts[0] || `demo_user_${index + 1}`, digest: parts[3], algo: 'NTLM (SAM context)', salt: 'Unsalted', rating: 'Weak Storage', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true });
                 } else if (parts.length >= 2) {
                     const hf = parts[1];
-                    if (hf === '' || hf === '*' || hf === '!' || hf === '!!' || hf.startsWith('!')) return;
+                    if (hf === '' || hf === '*' || hf === '!' || hf === '!!' || hf === 'x' || hf.startsWith('!')) return;
                     list.push({ user: parts[0] || `linux_user_${index + 1}`, digest: hf, ...classifyHashDigest(hf) });
                 } else if (parts.length === 1) {
                     list.push({ user: `raw_hash_${index + 1}`, digest: parts[0], ...classifyHashDigest(parts[0]) });
@@ -1125,7 +1039,7 @@
             refreshAuditReport();
         }
 
-        // MODULE 04: bruteforce_simulator.py & main.py test accounts
+        // MODULE 04: API-backed bounded candidate verification
         function populateSimTargets() {
             const simSelect = document.getElementById('simHashSelect');
             if (simSelect) simSelect.innerHTML = '<option value="all">All imported records (' + extractedHashes.length + ')</option>';
