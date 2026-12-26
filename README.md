@@ -216,9 +216,12 @@ The GitHub Actions workflow runs the test suite on pushes and pull requests. Tes
 - Supported SHA-256 candidate verification.
 - Unmatched candidate handling.
 - Ambiguous hash identification.
-- Locked account handling.
-- Request-size validation and plaintext-match redaction.
-- Deterministic candidate generation.
+- Locked account handling and source-context NTLM identification for SAM records.
+- Sanitized validation errors, response security headers, and plaintext-match redaction.
+- Malformed-digest redaction and username control-character sanitization.
+- Deterministic bounded candidate generation.
+
+The latest verified GitHub Actions run completed the frontend JavaScript syntax check and passed all 12 automated tests (one non-blocking dependency deprecation warning).
 
 Test execution and results should be verified in the local environment before presenting the project as fully tested.
 
@@ -248,7 +251,7 @@ The current implementation has important limitations:
 
 - Candidate verification currently supports raw SHA-256 only.
 - Several recognized password-hashing formats are identified but are not yet verified.
-- A 32-character hexadecimal digest may be ambiguous without reliable source context.
+- A raw 32-character hexadecimal digest remains ambiguous; a structurally valid Windows SAM text-export record supplies context to identify its NT field as NTLM.
 - Failure to find a matching candidate does not prove that a password is strong.
 - Strength estimates are heuristic indicators, not guarantees of actual password entropy.
 - Windows SAM-style parsing currently concerns supplied text exports, not automated extraction from live Windows systems.
