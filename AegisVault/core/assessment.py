@@ -30,19 +30,21 @@ def create_assessment(request: AssessmentRequest):
 
         if parsed["status"] == "locked":
             parsed["hash_info"] = {
-                "algorithm": "Locked account",
+                "algorithm": "Locked / unavailable",
                 "risk": "unknown",
-                "note": "No usable password hash is present.",
+                "note": "No usable password hash is present in this record.",
             }
             parsed["verification"] = {
                 "status": "not_testable",
                 "match": None,
                 "attempts": 0,
+                "reason": "The account has no usable hash in the supplied export.",
             }
             parsed["password_quality"] = None
         else:
             verification_input = dict(parsed["hash_info"])
-            verification_input["digest"] = parsed["hash"]
+            if parsed.get("hash") is not None:
+                verification_input["digest"] = parsed["hash"]
             verification = verify_candidates(verification_input, candidates)
             matched_candidate = verification.get("match")
             parsed["password_quality"] = (
@@ -61,7 +63,10 @@ def create_assessment(request: AssessmentRequest):
     return {
         "status": "completed",
         "summary": {
+            "records_received": len(request.records),
             "records": len(findings),
+            "skipped_records": len(request.records) - len(findings),
+            "unrecognized_records": sum(item["status"] == "unrecognized" for item in findings),
             "verified_matches": sum(
                 item["verification"]["status"] == "verified_match" for item in findings
             ),
