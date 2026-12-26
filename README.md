@@ -8,6 +8,12 @@ The project aims to make credential security testing understandable, structured,
 
 ---
 
+## Submission demo and security notes
+
+A reproducible, synthetic-only walkthrough is available in [AegisVault/SUBMISSION_DEMO.md](AegisVault/SUBMISSION_DEMO.md). The current security scope and limitations are documented in [AegisVault/SECURITY.md](AegisVault/SECURITY.md).
+
+**Important:** This release is an educational project demonstration, not a production-ready multi-tenant service. It does not yet implement user authentication, tenant isolation, or encrypted persistent storage. Do not use a public deployment to process real credential exports. Use local execution and synthetic data for demonstrations.
+
 ## Overview
 
 Password security is an important part of protecting digital systems. Weak passwords, predictable patterns, and inadequate password-storage practices can expose organizations to credential-related risks.
