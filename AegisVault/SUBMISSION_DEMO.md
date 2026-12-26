@@ -29,7 +29,7 @@ In the interactive API documentation, open POST /api/assessment and use this req
     "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8"
   ],
   "candidate_words": [
-    "password"
+    "AegisVault-Synthetic-Demo-2026!"
   ],
   "include_common_candidates": false
 }
