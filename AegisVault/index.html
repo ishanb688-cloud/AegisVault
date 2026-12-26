@@ -423,6 +423,7 @@
                         <div class="flex flex-wrap items-center gap-2 relative z-30">
                             <button type="button" id="presetLinuxBtn" onclick="loadHashPreset('linux')" class="gloss-pill-dark magnetic-btn cursor-pointer px-3.5 py-2 rounded-full text-xs font-bold transition-all">Linux /etc/shadow</button>
                             <button type="button" id="presetWindowsBtn" onclick="loadHashPreset('windows')" class="frosted-glass magnetic-btn cursor-pointer px-3.5 py-2 rounded-full text-xs font-bold text-espresso transition-all">Windows SAM</button>
+                            <button type="button" id="presetSyntheticBtn" onclick="loadHashPreset('synthetic')" class="frosted-glass magnetic-btn cursor-pointer px-3.5 py-2 rounded-full text-xs font-bold text-espresso transition-all">Synthetic Demo</button>
                             <label for="hashFileInput" id="uploadHashBtn" class="frosted-glass magnetic-btn cursor-pointer px-4 py-2 rounded-full text-xs font-bold text-espresso transition-all inline-flex items-center">Upload File</label>
                             <input id="hashFileInput" type="file" accept=".txt,.shadow,.sam,.pwdump,.hash,.csv" onchange="handleHashFile(event)" class="hidden">
                         </div>
@@ -438,6 +439,7 @@
                         </div>
 
                         <textarea id="hashRawInput" rows="4" oninput="onManualHashEdit()" class="gloss-input w-full p-3.5 rounded-2xl font-mono text-xs text-espresso leading-relaxed"></textarea>
+                        <p class="text-[11px] text-taupe">Public deployment: use synthetic examples only. Do not upload real employee or customer credential exports.</p>
 
                         <div id="hashTableContainer" class="overflow-x-auto rounded-2xl border border-white/25 bg-white/5 backdrop-blur-md">
                             <table class="w-full text-left border-collapse text-xs">
@@ -636,8 +638,8 @@
                                 <thead>
                                     <tr class="border-b border-current/10 bg-white/10 font-mono text-[11px] uppercase text-taupe">
                                         <th class="py-2.5 px-4">Account</th>
-                                        <th class="py-2.5 px-4">Hash Primitive</th>
-                                        <th class="py-2.5 px-4">Simulation Status</th>
+                                        <th class="py-2.5 px-4">Hash Format</th>
+                                        <th class="py-2.5 px-4">Assessment Status</th>
                                         <th class="py-2.5 px-4">Recommended Mitigation</th>
                                     </tr>
                                 </thead>
@@ -913,7 +915,8 @@
                 'Lab_User_01:1004:aad3b435b51404eeaad3b435b51404ee:31d6cfe0d16ae931b73c59d7e0c089c0:::',
                 'SVC_Backup:1008:e52cac67419a9a224a3b108f3fa6cb6d:64f12cddaa88057e06a81b54e73b949b:::',
                 'Guest_Audit:501:aad3b435b51404eeaad3b435b51404ee:209c6174da490caeb422f3fa5a7ae634:::'
-            ].join('\n')
+            ].join('\n'),
+            synthetic: '5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8'
         };
 
         let extractedHashes = [];
@@ -933,14 +936,16 @@
         function setHashSourcePill(sourceType, labelText) {
             const statusEl = document.getElementById('hashSourceStatus');
             if (statusEl) statusEl.textContent = labelText;
-            const linuxBtn = document.getElementById('presetLinuxBtn');
-            const winBtn = document.getElementById('presetWindowsBtn');
-            if (linuxBtn && winBtn) {
-                const activeClass = 'gloss-pill-dark magnetic-btn cursor-pointer px-3.5 py-2 rounded-full text-xs font-bold transition-all';
-                const inactiveClass = 'frosted-glass magnetic-btn cursor-pointer px-3.5 py-2 rounded-full text-xs font-bold text-espresso transition-all';
-                linuxBtn.className = sourceType === 'linux' ? activeClass : inactiveClass;
-                winBtn.className = sourceType === 'windows' ? activeClass : inactiveClass;
-            }
+            const buttons = {
+                linux: document.getElementById('presetLinuxBtn'),
+                windows: document.getElementById('presetWindowsBtn'),
+                synthetic: document.getElementById('presetSyntheticBtn')
+            };
+            const activeClass = 'gloss-pill-dark magnetic-btn cursor-pointer px-3.5 py-2 rounded-full text-xs font-bold transition-all';
+            const inactiveClass = 'frosted-glass magnetic-btn cursor-pointer px-3.5 py-2 rounded-full text-xs font-bold text-espresso transition-all';
+            Object.entries(buttons).forEach(([key, button]) => {
+                if (button) button.className = sourceType === key ? activeClass : inactiveClass;
+            });
         }
 
         function triggerHashTableFlash() {
@@ -955,15 +960,25 @@
             const targetInput = document.getElementById('hashRawInput');
             if (!targetInput) return;
             targetInput.value = HASH_PRESETS[type] || HASH_PRESETS.linux;
-            setHashSourcePill(type, type === 'windows' ? 'Loaded: Windows SAM Hive' : 'Loaded: Linux /etc/shadow');
+            const labels = {
+                windows: 'Loaded: Synthetic Windows SAM records',
+                synthetic: 'Loaded: Synthetic SHA-256 demo',
+                linux: 'Loaded: Synthetic Linux-style records'
+            };
+            setHashSourcePill(type, labels[type] || 'Loaded records');
             parseHashInput();
             triggerHashTableFlash();
-            if (!silent) showStudioToast(type === 'windows' ? 'Switched to Windows SAM Hive' : 'Switched to Linux /etc/shadow (skipped locked root & guest)');
+            if (!silent) showStudioToast(labels[type] || 'Loaded records');
         }
 
         function handleHashFile(e) {
             const file = e.target.files?.[0];
             if (!file) return;
+            if (file.size > 1000000) {
+                showStudioToast('File exceeds the 1 MB import limit.');
+                e.target.value = '';
+                return;
+            }
             const reader = new FileReader();
             reader.onload = ev => {
                 const targetInput = document.getElementById('hashRawInput');
@@ -984,8 +999,7 @@
         function classifyHashDigest(digest, lmDigest = '') {
             if (digest.startsWith('$6$')) return { algo: 'SHA-512 ($6$)', salt: 'Salted', rating: 'Strong KDF', badge: 'bg-white/10 text-slateindigo border border-white/20', weak: false };
             if (digest.startsWith('$5$')) return { algo: 'SHA-256 ($5$)', salt: 'Salted', rating: 'Moderate KDF', badge: 'bg-white/10 text-bronze border border-white/20', weak: false };
-            if (digest.startsWith('$y$')) return { algo: 'yescrypt ($y$)', salt: 'Memory-Hard Salt', rating: 'Hardened KDF', badge: 'bg-white/10 text-slateindigo border border-white/20', weak: false };
-            if (digest.startsWith('$2b$') || digest.startsWith('$2a$')) return { algo: 'Blowfish bcrypt ($2a$)', salt: 'Salted Cost-12', rating: 'Hardened KDF', badge: 'bg-white/10 text-slateindigo border border-white/20', weak: false };
+            if (digest.startsWith('$y
             if (digest.startsWith('$1$')) return { algo: 'MD5 ($1$)', salt: 'Legacy Salt', rating: 'Vulnerable', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
             if (/^[a-fA-F0-9]{32}$/.test(digest)) {
                 const hasActiveLM = lmDigest && /^[a-fA-F0-9]{32}$/.test(lmDigest) && lmDigest.toLowerCase() !== 'aad3b435b51404eeaad3b435b51404ee';
@@ -1219,8 +1233,1230 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('auditDateStamp').textContent = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-            generateWordlist();
-            loadHashPreset('linux', true);
+            loadSafeCandidateDemo();
+            loadHashPreset('synthetic', true);
+            populateSimTargets();
+            evaluatePasswordStrength();
+            goToSlide(0);
+            updateNavUnderline(true);
+            requestAnimationFrame(animateStudioPhysics);
+        });
+    </script>
+</body>
+</html>)) return { algo: 'yescrypt ($y$)', salt: 'Memory-hard', rating: 'Review parameters', badge: 'bg-white/10 text-slateindigo border border-white/20', weak: false };
+            if (digest.startsWith('$argon2id
+            if (digest.startsWith('$1$')) return { algo: 'MD5 ($1$)', salt: 'Legacy Salt', rating: 'Vulnerable', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            if (/^[a-fA-F0-9]{32}$/.test(digest)) {
+                const hasActiveLM = lmDigest && /^[a-fA-F0-9]{32}$/.test(lmDigest) && lmDigest.toLowerCase() !== 'aad3b435b51404eeaad3b435b51404ee';
+                return { algo: hasActiveLM ? 'Windows NTLM + LM' : 'MD5 or NTLM (32 hex)', salt: hasActiveLM ? 'Unsalted + Legacy LM' : 'Unsalted', rating: 'Critical Risk', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            }
+            if (/^[a-fA-F0-9]{40}$/.test(digest)) return { algo: 'SHA-1 (40 hex)', salt: 'Unsalted', rating: 'Vulnerable', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            if (/^[a-fA-F0-9]{64}$/.test(digest)) return { algo: 'SHA-256 (64 hex)', salt: 'Unsalted', rating: 'Weak Storage', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            if (/^[a-fA-F0-9]{128}$/.test(digest)) return { algo: 'SHA-512 (128 hex)', salt: 'Unsalted', rating: 'Weak Storage', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            return { algo: 'Custom / Raw Digest', salt: 'Unverified', rating: 'Audit Review', badge: 'bg-white/10 text-taupe border border-white/20', weak: true };
+        }
+
+        function parseHashInput() {
+            const rawEl = document.getElementById('hashRawInput');
+            if (!rawEl) return;
+            const raw = rawEl.value.trim();
+            const lines = raw ? raw.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')) : [];
+            const list = [];
+
+            lines.forEach((line, index) => {
+                const parts = line.split(':');
+                if (parts.length >= 4 && parts[1].length > 0 && Array.from(parts[1]).every(ch => ch >= '0' && ch <= '9') && /^[a-fA-F0-9]{32}$/.test(parts[3])) {
+                    list.push({ user: parts[0] || `demo_user_${index + 1}`, digest: parts[3], algo: 'NTLM (SAM context)', salt: 'Unsalted', rating: 'Weak Storage', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true });
+                } else if (parts.length >= 2) {
+                    const hf = parts[1];
+                    if (hf === '' || hf === '*' || hf === '!' || hf === '!!' || hf === 'x' || hf.startsWith('!')) return;
+                    list.push({ user: parts[0] || `linux_user_${index + 1}`, digest: hf, ...classifyHashDigest(hf) });
+                } else if (parts.length === 1) {
+                    list.push({ user: `raw_hash_${index + 1}`, digest: parts[0], ...classifyHashDigest(parts[0]) });
+                }
+            });
+
+            extractedHashes = list;
+            lastAssessmentResult = null;
+            populateSimTargets();
+            document.getElementById('parsedHashBadge').textContent = `${list.length} active account${list.length === 1 ? '' : 's'} parsed`;
+
+            const tbody = document.getElementById('hashInspectorTable');
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 px-4 text-center text-taupe">Paste or load a shadow/SAM dump to inspect hashes.</td></tr>`;
+            } else {
+                tbody.innerHTML = list.map(item => `
+                    <tr>
+                        <td class="py-3 px-4 font-mono font-bold text-espresso">${escapeHtml(item.user)}</td>
+                        <td class="py-3 px-4 font-mono text-espresso">${escapeHtml(item.algo)}</td>
+                        <td class="py-3 px-4 text-taupe">${escapeHtml(item.salt)}</td>
+                        <td class="py-3 px-4 font-mono text-taupe">${escapeHtml(item.digest.slice(0, 22))}${item.digest.length > 22 ? '...' : ''}</td>
+                        <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full font-semibold ${item.badge}">${escapeHtml(item.rating)}</span></td>
+                    </tr>
+                `).join('');
+            }
+            refreshAuditReport();
+        }
+
+        // MODULE 04: API-backed bounded candidate verification
+        function populateSimTargets() {
+            const simSelect = document.getElementById('simHashSelect');
+            if (simSelect) simSelect.innerHTML = '<option value="all">All imported records (' + extractedHashes.length + ')</option>';
+        }
+        function formatHumanTime(seconds) { return Number(seconds).toFixed(4) + ' seconds'; }
+        async function runControlledSimulation() {
+            const badge = document.getElementById('simBadge'), stream = document.getElementById('simStreamLine');
+            const pct = document.getElementById('simPctText'), bar = document.getElementById('simBarFill');
+            const speed = document.getElementById('simSpeedMetric'), time = document.getElementById('simTimeMetric');
+            const outcome = document.getElementById('simOutcomeCard');
+            const raw = document.getElementById('hashRawInput')?.value || '';
+            const records = raw.split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith('#'));
+            if (!records.length) { showStudioToast('Import or paste authorised lab records first.'); return; }
+            if (records.length > 100) { showStudioToast('The backend accepts up to 100 records.'); return; }
+            if (!wordlistCandidates.length) generateWordlist();
+            badge.textContent = 'Submitting'; stream.textContent = 'Sending records to FastAPI';
+            pct.textContent = '35%'; bar.style.width = '35%'; speed.textContent = 'Backend'; time.textContent = 'Processing';
+            outcome.textContent = 'The backend is inspecting supplied records and testing a bounded candidate list. No live extraction or brute-force operation is performed.';
+            try {
+                const response = await fetch('/api/assessment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ records: records, candidate_words: wordlistCandidates.filter(value => value.length <= 128).slice(0, 5000), include_common_candidates: true }) });
+                const payload = await response.json().catch(() => ({}));
+                if (!response.ok) { const detail = Array.isArray(payload.detail) ? payload.detail.map(x => x.msg || 'Invalid input').join('; ') : (payload.detail || 'HTTP ' + response.status); throw new Error(detail); }
+                lastAssessmentResult = payload; refreshAuditReport();
+                const summary = payload.summary || {};
+                badge.textContent = 'Assessment complete'; stream.textContent = 'FastAPI processed ' + (summary.records || 0) + ' records';
+                pct.textContent = '100%'; bar.style.width = '100%'; speed.textContent = (summary.candidate_count || 0) + ' candidates';
+                time.textContent = formatHumanTime(summary.elapsed_seconds || 0); document.getElementById('simPoolMetric').textContent = 'Bounded API';
+                outcome.textContent = (summary.verified_matches || 0) + ' verified candidate match(es) across ' + (summary.records || 0) + ' parsed record(s). No match does not prove password strength. Review the findings report.';
+                showStudioToast('Backend assessment completed.');
+            } catch (error) {
+                badge.textContent = 'Assessment failed'; stream.textContent = 'Backend request failed'; pct.textContent = '—'; bar.style.width = '0%';
+                time.textContent = 'Unavailable'; outcome.textContent = 'Assessment failed: ' + error.message + '. Confirm the FastAPI service is running and try again.';
+                showStudioToast('Backend assessment failed.');
+            }
+        }
+        // MODULE 05: strength_analyzer.py exact port
+        const ANALYZER_COMMON = new Set([
+            'password', '123456', '123456789', 'qwerty', 'letmein', 'welcome',
+            'admin', 'iloveyou', 'monkey', 'dragon', 'football', '111111',
+            'abc123', 'password1', '12345678'
+        ]);
+
+        function setStrengthPreset(val) {
+            document.getElementById('strengthPwdInput').value = val;
+            evaluatePasswordStrength();
+        }
+
+        function evaluatePasswordStrength() {
+            const pwd = document.getElementById('strengthPwdInput').value;
+            const lower = (pwd.match(/[a-z]/g) || []).length;
+            const upper = (pwd.match(/[A-Z]/g) || []).length;
+            const digits = (pwd.match(/[0-9]/g) || []).length;
+            const symbols = (pwd.match(/[^a-zA-Z0-9]/g) || []).length;
+
+            document.querySelector('#statLower div:last-child').textContent = lower;
+            document.querySelector('#statUpper div:last-child').textContent = upper;
+            document.querySelector('#statDigit div:last-child').textContent = digits;
+            document.querySelector('#statSymbol div:last-child').textContent = symbols;
+
+            let pool = 0;
+            if (lower) pool += 26;
+            if (upper) pool += 26;
+            if (digits) pool += 10;
+            if (symbols) pool += 33;
+            const effectivePool = pool || 1;
+            document.getElementById('poolSizeText').textContent = pool;
+
+            const entropy = pwd.length ? Number((pwd.length * Math.log2(effectivePool)).toFixed(2)) : 0;
+
+            const issues = [];
+            const lowerPwd = pwd.toLowerCase();
+            if (ANALYZER_COMMON.has(lowerPwd)) issues.push('Exact match to a known top-used password list');
+            if (/(.)\1{2,}/.test(pwd)) issues.push("Contains 3+ repeated characters in a row (e.g. 'aaa')");
+            if (/(012|123|234|345|456|567|678|789|890)/.test(pwd)) issues.push('Contains a sequential number run');
+            if (/(qwerty|asdf|zxcv)/.test(lowerPwd)) issues.push('Contains a keyboard-walk pattern');
+            if (/^\d{4}$/.test(pwd) || /(19|20)\d{2}$/.test(pwd)) issues.push('Ends in what looks like a birth year or simple date');
+            if (pwd.length > 0 && pwd.length < 8) issues.push('Shorter than the commonly recommended 8-character minimum');
+            if (pwd.length > 0 && (!upper || !lower)) issues.push('Missing mixed case (all one case)');
+            if (pwd.length > 0 && !digits) issues.push('No digits used');
+            if (pwd.length > 0 && !symbols) issues.push('No special characters used');
+
+            let rating = 'Very Weak';
+            if (!pwd) rating = 'Awaiting Input';
+            else if (ANALYZER_COMMON.has(lowerPwd) || entropy < 28) rating = 'Very Weak';
+            else if (entropy < 36 || issues.length >= 3) rating = 'Weak';
+            else if (entropy < 60 || issues.length >= 1) rating = 'Moderate';
+            else if (entropy < 80) rating = 'Strong';
+            else rating = 'Very Strong';
+
+            const score = Math.min(100, Math.round((entropy / 105) * 100));
+            document.getElementById('entropyRingNum').textContent = entropy;
+            document.getElementById('strengthScoreLabel').textContent = `${score} / 100`;
+
+            const ring = document.getElementById('entropyRingCircle');
+            ring.style.strokeDashoffset = 201 - (201 * score) / 100;
+
+            const title = document.getElementById('strengthTitle');
+            const segs = [document.getElementById('seg1'), document.getElementById('seg2'), document.getElementById('seg3'), document.getElementById('seg4')];
+            segs.forEach(s => s.className = 'rounded-full bg-white/15 transition-colors duration-300');
+
+            if (!pwd) {
+                title.textContent = 'Awaiting Input';
+                title.className = 'text-taupe';
+                ring.style.stroke = '#9EA6BC';
+            } else if (rating === 'Very Weak' || rating === 'Weak') {
+                title.textContent = `${rating} — Upper bound ~${entropy} bits`;
+                title.className = 'text-merlot';
+                ring.style.stroke = '#C97A8B';
+                segs[0].className = 'rounded-full bg-merlot transition-colors duration-300';
+            } else if (rating === 'Moderate') {
+                title.textContent = `Moderate — Upper bound ~${entropy} bits`;
+                title.className = 'text-bronze';
+                ring.style.stroke = '#D6DCEB';
+                segs[0].className = segs[1].className = 'rounded-full bg-bronze transition-colors duration-300';
+            } else if (rating === 'Strong') {
+                title.textContent = `Strong — Upper bound ~${entropy} bits`;
+                title.className = 'text-slateindigo';
+                ring.style.stroke = '#B7B3D6';
+                segs[0].className = segs[1].className = segs[2].className = 'rounded-full bg-slateindigo transition-colors duration-300';
+            } else {
+                title.textContent = `Very Strong — Upper bound ~${entropy} bits`;
+                title.className = 'text-espresso';
+                ring.style.stroke = '#F3F5FA';
+                segs.forEach(s => s.className = 'rounded-full bg-espresso transition-colors duration-300');
+            }
+
+            const recs = [];
+            if (pwd.length < 12) recs.push('Use at least 12 characters - length matters more than symbol-stuffing.');
+            if (issues.some(i => i.includes('mixed case'))) recs.push('Mix uppercase and lowercase unpredictably, not just a capital first letter.');
+            if (issues.some(i => i.includes('No digits') || i.includes('No special'))) recs.push('Add digits and symbols in the middle of the password, not just appended at the end.');
+            if (issues.some(i => i.includes('known top-used') || i.includes('keyboard-walk') || i.includes('sequential'))) recs.push('Avoid dictionary words, keyboard patterns, and sequential characters entirely.');
+            if (issues.some(i => i.includes('birth year'))) recs.push("Don't anchor passwords to personal dates - these are the first thing checked in a targeted attack.");
+            if (!recs.length) recs.push('Looks solid - consider a passphrase (4+ random words) for even easier-to-remember strength.');
+
+            const combinedList = [
+                ...issues.map(i => `<span class="text-merlot font-semibold">Issue:</span> ${escapeHtml(i)}`),
+                ...recs.map(r => `<span class="text-slateindigo font-semibold">Fix:</span> ${escapeHtml(r)}`)
+            ];
+            document.getElementById('weaknessAlertsList').innerHTML = combinedList.map(item => `<li>${item}</li>`).join('');
+        }
+
+        // Reports are rendered only from the latest backend assessment.
+        function refreshAuditReport() {
+            const findings = lastAssessmentResult?.findings || [], summary = lastAssessmentResult?.summary || {};
+            const audited = document.getElementById('repAuditedCount'), matched = document.getElementById('repCrackedCount');
+            const candidates = document.getElementById('repWordlistSize'), tbody = document.getElementById('reportFindingsBody');
+            if (audited) audited.textContent = (summary.records || 0) + ' records';
+            if (matched) matched.textContent = (summary.verified_matches || 0) + ' verified matches';
+            if (candidates) candidates.textContent = (summary.candidate_count || 0) + ' candidates';
+            if (!tbody) return;
+            if (!findings.length) { tbody.innerHTML = '<tr><td colspan="4" class="py-6 px-4 text-center text-taupe">Run a backend assessment to populate evidence-based findings.</td></tr>'; return; }
+            const labels = { verified_match: 'Candidate verified', not_found_in_candidates: 'No candidate match', not_verified: 'Format identified; verification unavailable', not_testable: 'Locked / not testable' };
+            tbody.innerHTML = findings.map(function(item) {
+                const v = item.verification || {}, h = item.hash_info || {}, q = item.password_quality;
+                const status = labels[v.status] || 'Review required';
+                const mitigation = q ? q.rating + ': ' + ((q.issues || []).join(' ') || 'Review password policy and use a password manager.') : (h.note || 'Manual review required; no strength conclusion is available.');
+                const flagged = v.status === 'verified_match' || h.risk === 'high';
+                return '<tr><td class="py-2.5 px-4 font-mono font-bold text-espresso">' + escapeHtml(item.username || 'Unknown record') + '</td><td class="py-2.5 px-4 font-mono text-espresso">' + escapeHtml(h.algorithm || 'Unknown') + '</td><td class="py-2.5 px-4 font-semibold ' + (flagged ? 'text-merlot' : 'text-slateindigo') + '">' + escapeHtml(status) + '</td><td class="py-2.5 px-4 text-taupe">' + escapeHtml(mitigation) + '</td></tr>';
+            }).join('');
+        }
+        function downloadPlainAuditTxt() {
+            if (!lastAssessmentResult?.report) { showStudioToast('Run a backend assessment before exporting.'); return; }
+            const blob = new Blob([lastAssessmentResult.report], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url;
+            a.download = 'AegisVault_Assessment_Report.txt'; a.click(); URL.revokeObjectURL(url);
+            showStudioToast('Exported backend assessment report.');
+        }
+        function exportHtmlPrintReport() {
+            if (!lastAssessmentResult?.findings) { showStudioToast('Run a backend assessment before exporting.'); return; }
+            refreshAuditReport();
+            const stamp = new Date().toLocaleString(), summary = lastAssessmentResult.summary || {};
+            const rows = document.getElementById('reportFindingsBody').innerHTML;
+            const report = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>AegisVault Assessment Report</title><style>body{font-family:system-ui,sans-serif;background:#F7F3EE;color:#231720;max-width:900px;margin:36px auto;padding:24px;line-height:1.6}.card{background:#FFFCF8;border:1px solid #E5DCD0;border-radius:20px;padding:32px}table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13px}th,td{border:1px solid #E5DCD0;padding:10px;text-align:left}th{background:#EFE7DE}</style></head><body><div class="card"><h1>AegisVault — Credential Security Assessment</h1><p>Prepared by Ishan Bhat • Chanakya University Security Internship • ' + escapeHtml(stamp) + '</p><p>Scope: authorised offline records supplied by the operator. No live extraction or unrestricted brute-force operation.</p><p>Records: ' + Number(summary.records || 0) + ' | Verified matches: ' + Number(summary.verified_matches || 0) + ' | Candidates: ' + Number(summary.candidate_count || 0) + '</p><table><thead><tr><th>Account</th><th>Hash Format</th><th>Assessment Result</th><th>Recommendation / Note</th></tr></thead><tbody>' + rows + '</tbody></table><p>Only raw SHA-256 candidate verification is enabled. An unmatched candidate list does not establish password strength. Prefer Argon2id or another maintained adaptive password-hashing scheme with unique salts.</p></div><script>window.onload=function(){window.print()};<\\/script></body></html>';
+            const blob = new Blob([report], { type: 'text/html;charset=utf-8' });
+            window.open(URL.createObjectURL(blob), '_blank', 'noopener,noreferrer');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('auditDateStamp').textContent = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            loadSafeCandidateDemo();
+            loadHashPreset('synthetic', true);
+            populateSimTargets();
+            evaluatePasswordStrength();
+            goToSlide(0);
+            updateNavUnderline(true);
+            requestAnimationFrame(animateStudioPhysics);
+        });
+    </script>
+</body>
+</html>)) return { algo: 'Argon2id', salt: 'Salted', rating: 'Adaptive hash', badge: 'bg-white/10 text-slateindigo border border-white/20', weak: false };
+            if (digest.startsWith('$2b
+            if (digest.startsWith('$1$')) return { algo: 'MD5 ($1$)', salt: 'Legacy Salt', rating: 'Vulnerable', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            if (/^[a-fA-F0-9]{32}$/.test(digest)) {
+                const hasActiveLM = lmDigest && /^[a-fA-F0-9]{32}$/.test(lmDigest) && lmDigest.toLowerCase() !== 'aad3b435b51404eeaad3b435b51404ee';
+                return { algo: hasActiveLM ? 'Windows NTLM + LM' : 'MD5 or NTLM (32 hex)', salt: hasActiveLM ? 'Unsalted + Legacy LM' : 'Unsalted', rating: 'Critical Risk', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            }
+            if (/^[a-fA-F0-9]{40}$/.test(digest)) return { algo: 'SHA-1 (40 hex)', salt: 'Unsalted', rating: 'Vulnerable', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            if (/^[a-fA-F0-9]{64}$/.test(digest)) return { algo: 'SHA-256 (64 hex)', salt: 'Unsalted', rating: 'Weak Storage', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            if (/^[a-fA-F0-9]{128}$/.test(digest)) return { algo: 'SHA-512 (128 hex)', salt: 'Unsalted', rating: 'Weak Storage', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            return { algo: 'Custom / Raw Digest', salt: 'Unverified', rating: 'Audit Review', badge: 'bg-white/10 text-taupe border border-white/20', weak: true };
+        }
+
+        function parseHashInput() {
+            const rawEl = document.getElementById('hashRawInput');
+            if (!rawEl) return;
+            const raw = rawEl.value.trim();
+            const lines = raw ? raw.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')) : [];
+            const list = [];
+
+            lines.forEach((line, index) => {
+                const parts = line.split(':');
+                if (parts.length >= 4 && parts[1].length > 0 && Array.from(parts[1]).every(ch => ch >= '0' && ch <= '9') && /^[a-fA-F0-9]{32}$/.test(parts[3])) {
+                    list.push({ user: parts[0] || `demo_user_${index + 1}`, digest: parts[3], algo: 'NTLM (SAM context)', salt: 'Unsalted', rating: 'Weak Storage', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true });
+                } else if (parts.length >= 2) {
+                    const hf = parts[1];
+                    if (hf === '' || hf === '*' || hf === '!' || hf === '!!' || hf === 'x' || hf.startsWith('!')) return;
+                    list.push({ user: parts[0] || `linux_user_${index + 1}`, digest: hf, ...classifyHashDigest(hf) });
+                } else if (parts.length === 1) {
+                    list.push({ user: `raw_hash_${index + 1}`, digest: parts[0], ...classifyHashDigest(parts[0]) });
+                }
+            });
+
+            extractedHashes = list;
+            lastAssessmentResult = null;
+            populateSimTargets();
+            document.getElementById('parsedHashBadge').textContent = `${list.length} active account${list.length === 1 ? '' : 's'} parsed`;
+
+            const tbody = document.getElementById('hashInspectorTable');
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 px-4 text-center text-taupe">Paste or load a shadow/SAM dump to inspect hashes.</td></tr>`;
+            } else {
+                tbody.innerHTML = list.map(item => `
+                    <tr>
+                        <td class="py-3 px-4 font-mono font-bold text-espresso">${escapeHtml(item.user)}</td>
+                        <td class="py-3 px-4 font-mono text-espresso">${escapeHtml(item.algo)}</td>
+                        <td class="py-3 px-4 text-taupe">${escapeHtml(item.salt)}</td>
+                        <td class="py-3 px-4 font-mono text-taupe">${escapeHtml(item.digest.slice(0, 22))}${item.digest.length > 22 ? '...' : ''}</td>
+                        <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full font-semibold ${item.badge}">${escapeHtml(item.rating)}</span></td>
+                    </tr>
+                `).join('');
+            }
+            refreshAuditReport();
+        }
+
+        // MODULE 04: API-backed bounded candidate verification
+        function populateSimTargets() {
+            const simSelect = document.getElementById('simHashSelect');
+            if (simSelect) simSelect.innerHTML = '<option value="all">All imported records (' + extractedHashes.length + ')</option>';
+        }
+        function formatHumanTime(seconds) { return Number(seconds).toFixed(4) + ' seconds'; }
+        async function runControlledSimulation() {
+            const badge = document.getElementById('simBadge'), stream = document.getElementById('simStreamLine');
+            const pct = document.getElementById('simPctText'), bar = document.getElementById('simBarFill');
+            const speed = document.getElementById('simSpeedMetric'), time = document.getElementById('simTimeMetric');
+            const outcome = document.getElementById('simOutcomeCard');
+            const raw = document.getElementById('hashRawInput')?.value || '';
+            const records = raw.split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith('#'));
+            if (!records.length) { showStudioToast('Import or paste authorised lab records first.'); return; }
+            if (records.length > 100) { showStudioToast('The backend accepts up to 100 records.'); return; }
+            if (!wordlistCandidates.length) generateWordlist();
+            badge.textContent = 'Submitting'; stream.textContent = 'Sending records to FastAPI';
+            pct.textContent = '35%'; bar.style.width = '35%'; speed.textContent = 'Backend'; time.textContent = 'Processing';
+            outcome.textContent = 'The backend is inspecting supplied records and testing a bounded candidate list. No live extraction or brute-force operation is performed.';
+            try {
+                const response = await fetch('/api/assessment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ records: records, candidate_words: wordlistCandidates.filter(value => value.length <= 128).slice(0, 5000), include_common_candidates: true }) });
+                const payload = await response.json().catch(() => ({}));
+                if (!response.ok) { const detail = Array.isArray(payload.detail) ? payload.detail.map(x => x.msg || 'Invalid input').join('; ') : (payload.detail || 'HTTP ' + response.status); throw new Error(detail); }
+                lastAssessmentResult = payload; refreshAuditReport();
+                const summary = payload.summary || {};
+                badge.textContent = 'Assessment complete'; stream.textContent = 'FastAPI processed ' + (summary.records || 0) + ' records';
+                pct.textContent = '100%'; bar.style.width = '100%'; speed.textContent = (summary.candidate_count || 0) + ' candidates';
+                time.textContent = formatHumanTime(summary.elapsed_seconds || 0); document.getElementById('simPoolMetric').textContent = 'Bounded API';
+                outcome.textContent = (summary.verified_matches || 0) + ' verified candidate match(es) across ' + (summary.records || 0) + ' parsed record(s). No match does not prove password strength. Review the findings report.';
+                showStudioToast('Backend assessment completed.');
+            } catch (error) {
+                badge.textContent = 'Assessment failed'; stream.textContent = 'Backend request failed'; pct.textContent = '—'; bar.style.width = '0%';
+                time.textContent = 'Unavailable'; outcome.textContent = 'Assessment failed: ' + error.message + '. Confirm the FastAPI service is running and try again.';
+                showStudioToast('Backend assessment failed.');
+            }
+        }
+        // MODULE 05: strength_analyzer.py exact port
+        const ANALYZER_COMMON = new Set([
+            'password', '123456', '123456789', 'qwerty', 'letmein', 'welcome',
+            'admin', 'iloveyou', 'monkey', 'dragon', 'football', '111111',
+            'abc123', 'password1', '12345678'
+        ]);
+
+        function setStrengthPreset(val) {
+            document.getElementById('strengthPwdInput').value = val;
+            evaluatePasswordStrength();
+        }
+
+        function evaluatePasswordStrength() {
+            const pwd = document.getElementById('strengthPwdInput').value;
+            const lower = (pwd.match(/[a-z]/g) || []).length;
+            const upper = (pwd.match(/[A-Z]/g) || []).length;
+            const digits = (pwd.match(/[0-9]/g) || []).length;
+            const symbols = (pwd.match(/[^a-zA-Z0-9]/g) || []).length;
+
+            document.querySelector('#statLower div:last-child').textContent = lower;
+            document.querySelector('#statUpper div:last-child').textContent = upper;
+            document.querySelector('#statDigit div:last-child').textContent = digits;
+            document.querySelector('#statSymbol div:last-child').textContent = symbols;
+
+            let pool = 0;
+            if (lower) pool += 26;
+            if (upper) pool += 26;
+            if (digits) pool += 10;
+            if (symbols) pool += 33;
+            const effectivePool = pool || 1;
+            document.getElementById('poolSizeText').textContent = pool;
+
+            const entropy = pwd.length ? Number((pwd.length * Math.log2(effectivePool)).toFixed(2)) : 0;
+
+            const issues = [];
+            const lowerPwd = pwd.toLowerCase();
+            if (ANALYZER_COMMON.has(lowerPwd)) issues.push('Exact match to a known top-used password list');
+            if (/(.)\1{2,}/.test(pwd)) issues.push("Contains 3+ repeated characters in a row (e.g. 'aaa')");
+            if (/(012|123|234|345|456|567|678|789|890)/.test(pwd)) issues.push('Contains a sequential number run');
+            if (/(qwerty|asdf|zxcv)/.test(lowerPwd)) issues.push('Contains a keyboard-walk pattern');
+            if (/^\d{4}$/.test(pwd) || /(19|20)\d{2}$/.test(pwd)) issues.push('Ends in what looks like a birth year or simple date');
+            if (pwd.length > 0 && pwd.length < 8) issues.push('Shorter than the commonly recommended 8-character minimum');
+            if (pwd.length > 0 && (!upper || !lower)) issues.push('Missing mixed case (all one case)');
+            if (pwd.length > 0 && !digits) issues.push('No digits used');
+            if (pwd.length > 0 && !symbols) issues.push('No special characters used');
+
+            let rating = 'Very Weak';
+            if (!pwd) rating = 'Awaiting Input';
+            else if (ANALYZER_COMMON.has(lowerPwd) || entropy < 28) rating = 'Very Weak';
+            else if (entropy < 36 || issues.length >= 3) rating = 'Weak';
+            else if (entropy < 60 || issues.length >= 1) rating = 'Moderate';
+            else if (entropy < 80) rating = 'Strong';
+            else rating = 'Very Strong';
+
+            const score = Math.min(100, Math.round((entropy / 105) * 100));
+            document.getElementById('entropyRingNum').textContent = entropy;
+            document.getElementById('strengthScoreLabel').textContent = `${score} / 100`;
+
+            const ring = document.getElementById('entropyRingCircle');
+            ring.style.strokeDashoffset = 201 - (201 * score) / 100;
+
+            const title = document.getElementById('strengthTitle');
+            const segs = [document.getElementById('seg1'), document.getElementById('seg2'), document.getElementById('seg3'), document.getElementById('seg4')];
+            segs.forEach(s => s.className = 'rounded-full bg-white/15 transition-colors duration-300');
+
+            if (!pwd) {
+                title.textContent = 'Awaiting Input';
+                title.className = 'text-taupe';
+                ring.style.stroke = '#9EA6BC';
+            } else if (rating === 'Very Weak' || rating === 'Weak') {
+                title.textContent = `${rating} — Upper bound ~${entropy} bits`;
+                title.className = 'text-merlot';
+                ring.style.stroke = '#C97A8B';
+                segs[0].className = 'rounded-full bg-merlot transition-colors duration-300';
+            } else if (rating === 'Moderate') {
+                title.textContent = `Moderate — Upper bound ~${entropy} bits`;
+                title.className = 'text-bronze';
+                ring.style.stroke = '#D6DCEB';
+                segs[0].className = segs[1].className = 'rounded-full bg-bronze transition-colors duration-300';
+            } else if (rating === 'Strong') {
+                title.textContent = `Strong — Upper bound ~${entropy} bits`;
+                title.className = 'text-slateindigo';
+                ring.style.stroke = '#B7B3D6';
+                segs[0].className = segs[1].className = segs[2].className = 'rounded-full bg-slateindigo transition-colors duration-300';
+            } else {
+                title.textContent = `Very Strong — Upper bound ~${entropy} bits`;
+                title.className = 'text-espresso';
+                ring.style.stroke = '#F3F5FA';
+                segs.forEach(s => s.className = 'rounded-full bg-espresso transition-colors duration-300');
+            }
+
+            const recs = [];
+            if (pwd.length < 12) recs.push('Use at least 12 characters - length matters more than symbol-stuffing.');
+            if (issues.some(i => i.includes('mixed case'))) recs.push('Mix uppercase and lowercase unpredictably, not just a capital first letter.');
+            if (issues.some(i => i.includes('No digits') || i.includes('No special'))) recs.push('Add digits and symbols in the middle of the password, not just appended at the end.');
+            if (issues.some(i => i.includes('known top-used') || i.includes('keyboard-walk') || i.includes('sequential'))) recs.push('Avoid dictionary words, keyboard patterns, and sequential characters entirely.');
+            if (issues.some(i => i.includes('birth year'))) recs.push("Don't anchor passwords to personal dates - these are the first thing checked in a targeted attack.");
+            if (!recs.length) recs.push('Looks solid - consider a passphrase (4+ random words) for even easier-to-remember strength.');
+
+            const combinedList = [
+                ...issues.map(i => `<span class="text-merlot font-semibold">Issue:</span> ${escapeHtml(i)}`),
+                ...recs.map(r => `<span class="text-slateindigo font-semibold">Fix:</span> ${escapeHtml(r)}`)
+            ];
+            document.getElementById('weaknessAlertsList').innerHTML = combinedList.map(item => `<li>${item}</li>`).join('');
+        }
+
+        // Reports are rendered only from the latest backend assessment.
+        function refreshAuditReport() {
+            const findings = lastAssessmentResult?.findings || [], summary = lastAssessmentResult?.summary || {};
+            const audited = document.getElementById('repAuditedCount'), matched = document.getElementById('repCrackedCount');
+            const candidates = document.getElementById('repWordlistSize'), tbody = document.getElementById('reportFindingsBody');
+            if (audited) audited.textContent = (summary.records || 0) + ' records';
+            if (matched) matched.textContent = (summary.verified_matches || 0) + ' verified matches';
+            if (candidates) candidates.textContent = (summary.candidate_count || 0) + ' candidates';
+            if (!tbody) return;
+            if (!findings.length) { tbody.innerHTML = '<tr><td colspan="4" class="py-6 px-4 text-center text-taupe">Run a backend assessment to populate evidence-based findings.</td></tr>'; return; }
+            const labels = { verified_match: 'Candidate verified', not_found_in_candidates: 'No candidate match', not_verified: 'Format identified; verification unavailable', not_testable: 'Locked / not testable' };
+            tbody.innerHTML = findings.map(function(item) {
+                const v = item.verification || {}, h = item.hash_info || {}, q = item.password_quality;
+                const status = labels[v.status] || 'Review required';
+                const mitigation = q ? q.rating + ': ' + ((q.issues || []).join(' ') || 'Review password policy and use a password manager.') : (h.note || 'Manual review required; no strength conclusion is available.');
+                const flagged = v.status === 'verified_match' || h.risk === 'high';
+                return '<tr><td class="py-2.5 px-4 font-mono font-bold text-espresso">' + escapeHtml(item.username || 'Unknown record') + '</td><td class="py-2.5 px-4 font-mono text-espresso">' + escapeHtml(h.algorithm || 'Unknown') + '</td><td class="py-2.5 px-4 font-semibold ' + (flagged ? 'text-merlot' : 'text-slateindigo') + '">' + escapeHtml(status) + '</td><td class="py-2.5 px-4 text-taupe">' + escapeHtml(mitigation) + '</td></tr>';
+            }).join('');
+        }
+        function downloadPlainAuditTxt() {
+            if (!lastAssessmentResult?.report) { showStudioToast('Run a backend assessment before exporting.'); return; }
+            const blob = new Blob([lastAssessmentResult.report], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url;
+            a.download = 'AegisVault_Assessment_Report.txt'; a.click(); URL.revokeObjectURL(url);
+            showStudioToast('Exported backend assessment report.');
+        }
+        function exportHtmlPrintReport() {
+            if (!lastAssessmentResult?.findings) { showStudioToast('Run a backend assessment before exporting.'); return; }
+            refreshAuditReport();
+            const stamp = new Date().toLocaleString(), summary = lastAssessmentResult.summary || {};
+            const rows = document.getElementById('reportFindingsBody').innerHTML;
+            const report = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>AegisVault Assessment Report</title><style>body{font-family:system-ui,sans-serif;background:#F7F3EE;color:#231720;max-width:900px;margin:36px auto;padding:24px;line-height:1.6}.card{background:#FFFCF8;border:1px solid #E5DCD0;border-radius:20px;padding:32px}table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13px}th,td{border:1px solid #E5DCD0;padding:10px;text-align:left}th{background:#EFE7DE}</style></head><body><div class="card"><h1>AegisVault — Credential Security Assessment</h1><p>Prepared by Ishan Bhat • Chanakya University Security Internship • ' + escapeHtml(stamp) + '</p><p>Scope: authorised offline records supplied by the operator. No live extraction or unrestricted brute-force operation.</p><p>Records: ' + Number(summary.records || 0) + ' | Verified matches: ' + Number(summary.verified_matches || 0) + ' | Candidates: ' + Number(summary.candidate_count || 0) + '</p><table><thead><tr><th>Account</th><th>Hash Format</th><th>Assessment Result</th><th>Recommendation / Note</th></tr></thead><tbody>' + rows + '</tbody></table><p>Only raw SHA-256 candidate verification is enabled. An unmatched candidate list does not establish password strength. Prefer Argon2id or another maintained adaptive password-hashing scheme with unique salts.</p></div><script>window.onload=function(){window.print()};<\\/script></body></html>';
+            const blob = new Blob([report], { type: 'text/html;charset=utf-8' });
+            window.open(URL.createObjectURL(blob), '_blank', 'noopener,noreferrer');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('auditDateStamp').textContent = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            loadSafeCandidateDemo();
+            loadHashPreset('synthetic', true);
+            populateSimTargets();
+            evaluatePasswordStrength();
+            goToSlide(0);
+            updateNavUnderline(true);
+            requestAnimationFrame(animateStudioPhysics);
+        });
+    </script>
+</body>
+</html>) || digest.startsWith('$2a
+            if (digest.startsWith('$1$')) return { algo: 'MD5 ($1$)', salt: 'Legacy Salt', rating: 'Vulnerable', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            if (/^[a-fA-F0-9]{32}$/.test(digest)) {
+                const hasActiveLM = lmDigest && /^[a-fA-F0-9]{32}$/.test(lmDigest) && lmDigest.toLowerCase() !== 'aad3b435b51404eeaad3b435b51404ee';
+                return { algo: hasActiveLM ? 'Windows NTLM + LM' : 'MD5 or NTLM (32 hex)', salt: hasActiveLM ? 'Unsalted + Legacy LM' : 'Unsalted', rating: 'Critical Risk', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            }
+            if (/^[a-fA-F0-9]{40}$/.test(digest)) return { algo: 'SHA-1 (40 hex)', salt: 'Unsalted', rating: 'Vulnerable', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            if (/^[a-fA-F0-9]{64}$/.test(digest)) return { algo: 'SHA-256 (64 hex)', salt: 'Unsalted', rating: 'Weak Storage', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            if (/^[a-fA-F0-9]{128}$/.test(digest)) return { algo: 'SHA-512 (128 hex)', salt: 'Unsalted', rating: 'Weak Storage', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            return { algo: 'Custom / Raw Digest', salt: 'Unverified', rating: 'Audit Review', badge: 'bg-white/10 text-taupe border border-white/20', weak: true };
+        }
+
+        function parseHashInput() {
+            const rawEl = document.getElementById('hashRawInput');
+            if (!rawEl) return;
+            const raw = rawEl.value.trim();
+            const lines = raw ? raw.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')) : [];
+            const list = [];
+
+            lines.forEach((line, index) => {
+                const parts = line.split(':');
+                if (parts.length >= 4 && parts[1].length > 0 && Array.from(parts[1]).every(ch => ch >= '0' && ch <= '9') && /^[a-fA-F0-9]{32}$/.test(parts[3])) {
+                    list.push({ user: parts[0] || `demo_user_${index + 1}`, digest: parts[3], algo: 'NTLM (SAM context)', salt: 'Unsalted', rating: 'Weak Storage', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true });
+                } else if (parts.length >= 2) {
+                    const hf = parts[1];
+                    if (hf === '' || hf === '*' || hf === '!' || hf === '!!' || hf === 'x' || hf.startsWith('!')) return;
+                    list.push({ user: parts[0] || `linux_user_${index + 1}`, digest: hf, ...classifyHashDigest(hf) });
+                } else if (parts.length === 1) {
+                    list.push({ user: `raw_hash_${index + 1}`, digest: parts[0], ...classifyHashDigest(parts[0]) });
+                }
+            });
+
+            extractedHashes = list;
+            lastAssessmentResult = null;
+            populateSimTargets();
+            document.getElementById('parsedHashBadge').textContent = `${list.length} active account${list.length === 1 ? '' : 's'} parsed`;
+
+            const tbody = document.getElementById('hashInspectorTable');
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 px-4 text-center text-taupe">Paste or load a shadow/SAM dump to inspect hashes.</td></tr>`;
+            } else {
+                tbody.innerHTML = list.map(item => `
+                    <tr>
+                        <td class="py-3 px-4 font-mono font-bold text-espresso">${escapeHtml(item.user)}</td>
+                        <td class="py-3 px-4 font-mono text-espresso">${escapeHtml(item.algo)}</td>
+                        <td class="py-3 px-4 text-taupe">${escapeHtml(item.salt)}</td>
+                        <td class="py-3 px-4 font-mono text-taupe">${escapeHtml(item.digest.slice(0, 22))}${item.digest.length > 22 ? '...' : ''}</td>
+                        <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full font-semibold ${item.badge}">${escapeHtml(item.rating)}</span></td>
+                    </tr>
+                `).join('');
+            }
+            refreshAuditReport();
+        }
+
+        // MODULE 04: API-backed bounded candidate verification
+        function populateSimTargets() {
+            const simSelect = document.getElementById('simHashSelect');
+            if (simSelect) simSelect.innerHTML = '<option value="all">All imported records (' + extractedHashes.length + ')</option>';
+        }
+        function formatHumanTime(seconds) { return Number(seconds).toFixed(4) + ' seconds'; }
+        async function runControlledSimulation() {
+            const badge = document.getElementById('simBadge'), stream = document.getElementById('simStreamLine');
+            const pct = document.getElementById('simPctText'), bar = document.getElementById('simBarFill');
+            const speed = document.getElementById('simSpeedMetric'), time = document.getElementById('simTimeMetric');
+            const outcome = document.getElementById('simOutcomeCard');
+            const raw = document.getElementById('hashRawInput')?.value || '';
+            const records = raw.split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith('#'));
+            if (!records.length) { showStudioToast('Import or paste authorised lab records first.'); return; }
+            if (records.length > 100) { showStudioToast('The backend accepts up to 100 records.'); return; }
+            if (!wordlistCandidates.length) generateWordlist();
+            badge.textContent = 'Submitting'; stream.textContent = 'Sending records to FastAPI';
+            pct.textContent = '35%'; bar.style.width = '35%'; speed.textContent = 'Backend'; time.textContent = 'Processing';
+            outcome.textContent = 'The backend is inspecting supplied records and testing a bounded candidate list. No live extraction or brute-force operation is performed.';
+            try {
+                const response = await fetch('/api/assessment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ records: records, candidate_words: wordlistCandidates.filter(value => value.length <= 128).slice(0, 5000), include_common_candidates: true }) });
+                const payload = await response.json().catch(() => ({}));
+                if (!response.ok) { const detail = Array.isArray(payload.detail) ? payload.detail.map(x => x.msg || 'Invalid input').join('; ') : (payload.detail || 'HTTP ' + response.status); throw new Error(detail); }
+                lastAssessmentResult = payload; refreshAuditReport();
+                const summary = payload.summary || {};
+                badge.textContent = 'Assessment complete'; stream.textContent = 'FastAPI processed ' + (summary.records || 0) + ' records';
+                pct.textContent = '100%'; bar.style.width = '100%'; speed.textContent = (summary.candidate_count || 0) + ' candidates';
+                time.textContent = formatHumanTime(summary.elapsed_seconds || 0); document.getElementById('simPoolMetric').textContent = 'Bounded API';
+                outcome.textContent = (summary.verified_matches || 0) + ' verified candidate match(es) across ' + (summary.records || 0) + ' parsed record(s). No match does not prove password strength. Review the findings report.';
+                showStudioToast('Backend assessment completed.');
+            } catch (error) {
+                badge.textContent = 'Assessment failed'; stream.textContent = 'Backend request failed'; pct.textContent = '—'; bar.style.width = '0%';
+                time.textContent = 'Unavailable'; outcome.textContent = 'Assessment failed: ' + error.message + '. Confirm the FastAPI service is running and try again.';
+                showStudioToast('Backend assessment failed.');
+            }
+        }
+        // MODULE 05: strength_analyzer.py exact port
+        const ANALYZER_COMMON = new Set([
+            'password', '123456', '123456789', 'qwerty', 'letmein', 'welcome',
+            'admin', 'iloveyou', 'monkey', 'dragon', 'football', '111111',
+            'abc123', 'password1', '12345678'
+        ]);
+
+        function setStrengthPreset(val) {
+            document.getElementById('strengthPwdInput').value = val;
+            evaluatePasswordStrength();
+        }
+
+        function evaluatePasswordStrength() {
+            const pwd = document.getElementById('strengthPwdInput').value;
+            const lower = (pwd.match(/[a-z]/g) || []).length;
+            const upper = (pwd.match(/[A-Z]/g) || []).length;
+            const digits = (pwd.match(/[0-9]/g) || []).length;
+            const symbols = (pwd.match(/[^a-zA-Z0-9]/g) || []).length;
+
+            document.querySelector('#statLower div:last-child').textContent = lower;
+            document.querySelector('#statUpper div:last-child').textContent = upper;
+            document.querySelector('#statDigit div:last-child').textContent = digits;
+            document.querySelector('#statSymbol div:last-child').textContent = symbols;
+
+            let pool = 0;
+            if (lower) pool += 26;
+            if (upper) pool += 26;
+            if (digits) pool += 10;
+            if (symbols) pool += 33;
+            const effectivePool = pool || 1;
+            document.getElementById('poolSizeText').textContent = pool;
+
+            const entropy = pwd.length ? Number((pwd.length * Math.log2(effectivePool)).toFixed(2)) : 0;
+
+            const issues = [];
+            const lowerPwd = pwd.toLowerCase();
+            if (ANALYZER_COMMON.has(lowerPwd)) issues.push('Exact match to a known top-used password list');
+            if (/(.)\1{2,}/.test(pwd)) issues.push("Contains 3+ repeated characters in a row (e.g. 'aaa')");
+            if (/(012|123|234|345|456|567|678|789|890)/.test(pwd)) issues.push('Contains a sequential number run');
+            if (/(qwerty|asdf|zxcv)/.test(lowerPwd)) issues.push('Contains a keyboard-walk pattern');
+            if (/^\d{4}$/.test(pwd) || /(19|20)\d{2}$/.test(pwd)) issues.push('Ends in what looks like a birth year or simple date');
+            if (pwd.length > 0 && pwd.length < 8) issues.push('Shorter than the commonly recommended 8-character minimum');
+            if (pwd.length > 0 && (!upper || !lower)) issues.push('Missing mixed case (all one case)');
+            if (pwd.length > 0 && !digits) issues.push('No digits used');
+            if (pwd.length > 0 && !symbols) issues.push('No special characters used');
+
+            let rating = 'Very Weak';
+            if (!pwd) rating = 'Awaiting Input';
+            else if (ANALYZER_COMMON.has(lowerPwd) || entropy < 28) rating = 'Very Weak';
+            else if (entropy < 36 || issues.length >= 3) rating = 'Weak';
+            else if (entropy < 60 || issues.length >= 1) rating = 'Moderate';
+            else if (entropy < 80) rating = 'Strong';
+            else rating = 'Very Strong';
+
+            const score = Math.min(100, Math.round((entropy / 105) * 100));
+            document.getElementById('entropyRingNum').textContent = entropy;
+            document.getElementById('strengthScoreLabel').textContent = `${score} / 100`;
+
+            const ring = document.getElementById('entropyRingCircle');
+            ring.style.strokeDashoffset = 201 - (201 * score) / 100;
+
+            const title = document.getElementById('strengthTitle');
+            const segs = [document.getElementById('seg1'), document.getElementById('seg2'), document.getElementById('seg3'), document.getElementById('seg4')];
+            segs.forEach(s => s.className = 'rounded-full bg-white/15 transition-colors duration-300');
+
+            if (!pwd) {
+                title.textContent = 'Awaiting Input';
+                title.className = 'text-taupe';
+                ring.style.stroke = '#9EA6BC';
+            } else if (rating === 'Very Weak' || rating === 'Weak') {
+                title.textContent = `${rating} — Upper bound ~${entropy} bits`;
+                title.className = 'text-merlot';
+                ring.style.stroke = '#C97A8B';
+                segs[0].className = 'rounded-full bg-merlot transition-colors duration-300';
+            } else if (rating === 'Moderate') {
+                title.textContent = `Moderate — Upper bound ~${entropy} bits`;
+                title.className = 'text-bronze';
+                ring.style.stroke = '#D6DCEB';
+                segs[0].className = segs[1].className = 'rounded-full bg-bronze transition-colors duration-300';
+            } else if (rating === 'Strong') {
+                title.textContent = `Strong — Upper bound ~${entropy} bits`;
+                title.className = 'text-slateindigo';
+                ring.style.stroke = '#B7B3D6';
+                segs[0].className = segs[1].className = segs[2].className = 'rounded-full bg-slateindigo transition-colors duration-300';
+            } else {
+                title.textContent = `Very Strong — Upper bound ~${entropy} bits`;
+                title.className = 'text-espresso';
+                ring.style.stroke = '#F3F5FA';
+                segs.forEach(s => s.className = 'rounded-full bg-espresso transition-colors duration-300');
+            }
+
+            const recs = [];
+            if (pwd.length < 12) recs.push('Use at least 12 characters - length matters more than symbol-stuffing.');
+            if (issues.some(i => i.includes('mixed case'))) recs.push('Mix uppercase and lowercase unpredictably, not just a capital first letter.');
+            if (issues.some(i => i.includes('No digits') || i.includes('No special'))) recs.push('Add digits and symbols in the middle of the password, not just appended at the end.');
+            if (issues.some(i => i.includes('known top-used') || i.includes('keyboard-walk') || i.includes('sequential'))) recs.push('Avoid dictionary words, keyboard patterns, and sequential characters entirely.');
+            if (issues.some(i => i.includes('birth year'))) recs.push("Don't anchor passwords to personal dates - these are the first thing checked in a targeted attack.");
+            if (!recs.length) recs.push('Looks solid - consider a passphrase (4+ random words) for even easier-to-remember strength.');
+
+            const combinedList = [
+                ...issues.map(i => `<span class="text-merlot font-semibold">Issue:</span> ${escapeHtml(i)}`),
+                ...recs.map(r => `<span class="text-slateindigo font-semibold">Fix:</span> ${escapeHtml(r)}`)
+            ];
+            document.getElementById('weaknessAlertsList').innerHTML = combinedList.map(item => `<li>${item}</li>`).join('');
+        }
+
+        // Reports are rendered only from the latest backend assessment.
+        function refreshAuditReport() {
+            const findings = lastAssessmentResult?.findings || [], summary = lastAssessmentResult?.summary || {};
+            const audited = document.getElementById('repAuditedCount'), matched = document.getElementById('repCrackedCount');
+            const candidates = document.getElementById('repWordlistSize'), tbody = document.getElementById('reportFindingsBody');
+            if (audited) audited.textContent = (summary.records || 0) + ' records';
+            if (matched) matched.textContent = (summary.verified_matches || 0) + ' verified matches';
+            if (candidates) candidates.textContent = (summary.candidate_count || 0) + ' candidates';
+            if (!tbody) return;
+            if (!findings.length) { tbody.innerHTML = '<tr><td colspan="4" class="py-6 px-4 text-center text-taupe">Run a backend assessment to populate evidence-based findings.</td></tr>'; return; }
+            const labels = { verified_match: 'Candidate verified', not_found_in_candidates: 'No candidate match', not_verified: 'Format identified; verification unavailable', not_testable: 'Locked / not testable' };
+            tbody.innerHTML = findings.map(function(item) {
+                const v = item.verification || {}, h = item.hash_info || {}, q = item.password_quality;
+                const status = labels[v.status] || 'Review required';
+                const mitigation = q ? q.rating + ': ' + ((q.issues || []).join(' ') || 'Review password policy and use a password manager.') : (h.note || 'Manual review required; no strength conclusion is available.');
+                const flagged = v.status === 'verified_match' || h.risk === 'high';
+                return '<tr><td class="py-2.5 px-4 font-mono font-bold text-espresso">' + escapeHtml(item.username || 'Unknown record') + '</td><td class="py-2.5 px-4 font-mono text-espresso">' + escapeHtml(h.algorithm || 'Unknown') + '</td><td class="py-2.5 px-4 font-semibold ' + (flagged ? 'text-merlot' : 'text-slateindigo') + '">' + escapeHtml(status) + '</td><td class="py-2.5 px-4 text-taupe">' + escapeHtml(mitigation) + '</td></tr>';
+            }).join('');
+        }
+        function downloadPlainAuditTxt() {
+            if (!lastAssessmentResult?.report) { showStudioToast('Run a backend assessment before exporting.'); return; }
+            const blob = new Blob([lastAssessmentResult.report], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url;
+            a.download = 'AegisVault_Assessment_Report.txt'; a.click(); URL.revokeObjectURL(url);
+            showStudioToast('Exported backend assessment report.');
+        }
+        function exportHtmlPrintReport() {
+            if (!lastAssessmentResult?.findings) { showStudioToast('Run a backend assessment before exporting.'); return; }
+            refreshAuditReport();
+            const stamp = new Date().toLocaleString(), summary = lastAssessmentResult.summary || {};
+            const rows = document.getElementById('reportFindingsBody').innerHTML;
+            const report = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>AegisVault Assessment Report</title><style>body{font-family:system-ui,sans-serif;background:#F7F3EE;color:#231720;max-width:900px;margin:36px auto;padding:24px;line-height:1.6}.card{background:#FFFCF8;border:1px solid #E5DCD0;border-radius:20px;padding:32px}table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13px}th,td{border:1px solid #E5DCD0;padding:10px;text-align:left}th{background:#EFE7DE}</style></head><body><div class="card"><h1>AegisVault — Credential Security Assessment</h1><p>Prepared by Ishan Bhat • Chanakya University Security Internship • ' + escapeHtml(stamp) + '</p><p>Scope: authorised offline records supplied by the operator. No live extraction or unrestricted brute-force operation.</p><p>Records: ' + Number(summary.records || 0) + ' | Verified matches: ' + Number(summary.verified_matches || 0) + ' | Candidates: ' + Number(summary.candidate_count || 0) + '</p><table><thead><tr><th>Account</th><th>Hash Format</th><th>Assessment Result</th><th>Recommendation / Note</th></tr></thead><tbody>' + rows + '</tbody></table><p>Only raw SHA-256 candidate verification is enabled. An unmatched candidate list does not establish password strength. Prefer Argon2id or another maintained adaptive password-hashing scheme with unique salts.</p></div><script>window.onload=function(){window.print()};<\\/script></body></html>';
+            const blob = new Blob([report], { type: 'text/html;charset=utf-8' });
+            window.open(URL.createObjectURL(blob), '_blank', 'noopener,noreferrer');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('auditDateStamp').textContent = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            loadSafeCandidateDemo();
+            loadHashPreset('synthetic', true);
+            populateSimTargets();
+            evaluatePasswordStrength();
+            goToSlide(0);
+            updateNavUnderline(true);
+            requestAnimationFrame(animateStudioPhysics);
+        });
+    </script>
+</body>
+</html>) || digest.startsWith('$2y
+            if (digest.startsWith('$1$')) return { algo: 'MD5 ($1$)', salt: 'Legacy Salt', rating: 'Vulnerable', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            if (/^[a-fA-F0-9]{32}$/.test(digest)) {
+                const hasActiveLM = lmDigest && /^[a-fA-F0-9]{32}$/.test(lmDigest) && lmDigest.toLowerCase() !== 'aad3b435b51404eeaad3b435b51404ee';
+                return { algo: hasActiveLM ? 'Windows NTLM + LM' : 'MD5 or NTLM (32 hex)', salt: hasActiveLM ? 'Unsalted + Legacy LM' : 'Unsalted', rating: 'Critical Risk', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            }
+            if (/^[a-fA-F0-9]{40}$/.test(digest)) return { algo: 'SHA-1 (40 hex)', salt: 'Unsalted', rating: 'Vulnerable', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            if (/^[a-fA-F0-9]{64}$/.test(digest)) return { algo: 'SHA-256 (64 hex)', salt: 'Unsalted', rating: 'Weak Storage', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            if (/^[a-fA-F0-9]{128}$/.test(digest)) return { algo: 'SHA-512 (128 hex)', salt: 'Unsalted', rating: 'Weak Storage', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            return { algo: 'Custom / Raw Digest', salt: 'Unverified', rating: 'Audit Review', badge: 'bg-white/10 text-taupe border border-white/20', weak: true };
+        }
+
+        function parseHashInput() {
+            const rawEl = document.getElementById('hashRawInput');
+            if (!rawEl) return;
+            const raw = rawEl.value.trim();
+            const lines = raw ? raw.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')) : [];
+            const list = [];
+
+            lines.forEach((line, index) => {
+                const parts = line.split(':');
+                if (parts.length >= 4 && parts[1].length > 0 && Array.from(parts[1]).every(ch => ch >= '0' && ch <= '9') && /^[a-fA-F0-9]{32}$/.test(parts[3])) {
+                    list.push({ user: parts[0] || `demo_user_${index + 1}`, digest: parts[3], algo: 'NTLM (SAM context)', salt: 'Unsalted', rating: 'Weak Storage', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true });
+                } else if (parts.length >= 2) {
+                    const hf = parts[1];
+                    if (hf === '' || hf === '*' || hf === '!' || hf === '!!' || hf === 'x' || hf.startsWith('!')) return;
+                    list.push({ user: parts[0] || `linux_user_${index + 1}`, digest: hf, ...classifyHashDigest(hf) });
+                } else if (parts.length === 1) {
+                    list.push({ user: `raw_hash_${index + 1}`, digest: parts[0], ...classifyHashDigest(parts[0]) });
+                }
+            });
+
+            extractedHashes = list;
+            lastAssessmentResult = null;
+            populateSimTargets();
+            document.getElementById('parsedHashBadge').textContent = `${list.length} active account${list.length === 1 ? '' : 's'} parsed`;
+
+            const tbody = document.getElementById('hashInspectorTable');
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 px-4 text-center text-taupe">Paste or load a shadow/SAM dump to inspect hashes.</td></tr>`;
+            } else {
+                tbody.innerHTML = list.map(item => `
+                    <tr>
+                        <td class="py-3 px-4 font-mono font-bold text-espresso">${escapeHtml(item.user)}</td>
+                        <td class="py-3 px-4 font-mono text-espresso">${escapeHtml(item.algo)}</td>
+                        <td class="py-3 px-4 text-taupe">${escapeHtml(item.salt)}</td>
+                        <td class="py-3 px-4 font-mono text-taupe">${escapeHtml(item.digest.slice(0, 22))}${item.digest.length > 22 ? '...' : ''}</td>
+                        <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full font-semibold ${item.badge}">${escapeHtml(item.rating)}</span></td>
+                    </tr>
+                `).join('');
+            }
+            refreshAuditReport();
+        }
+
+        // MODULE 04: API-backed bounded candidate verification
+        function populateSimTargets() {
+            const simSelect = document.getElementById('simHashSelect');
+            if (simSelect) simSelect.innerHTML = '<option value="all">All imported records (' + extractedHashes.length + ')</option>';
+        }
+        function formatHumanTime(seconds) { return Number(seconds).toFixed(4) + ' seconds'; }
+        async function runControlledSimulation() {
+            const badge = document.getElementById('simBadge'), stream = document.getElementById('simStreamLine');
+            const pct = document.getElementById('simPctText'), bar = document.getElementById('simBarFill');
+            const speed = document.getElementById('simSpeedMetric'), time = document.getElementById('simTimeMetric');
+            const outcome = document.getElementById('simOutcomeCard');
+            const raw = document.getElementById('hashRawInput')?.value || '';
+            const records = raw.split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith('#'));
+            if (!records.length) { showStudioToast('Import or paste authorised lab records first.'); return; }
+            if (records.length > 100) { showStudioToast('The backend accepts up to 100 records.'); return; }
+            if (!wordlistCandidates.length) generateWordlist();
+            badge.textContent = 'Submitting'; stream.textContent = 'Sending records to FastAPI';
+            pct.textContent = '35%'; bar.style.width = '35%'; speed.textContent = 'Backend'; time.textContent = 'Processing';
+            outcome.textContent = 'The backend is inspecting supplied records and testing a bounded candidate list. No live extraction or brute-force operation is performed.';
+            try {
+                const response = await fetch('/api/assessment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ records: records, candidate_words: wordlistCandidates.filter(value => value.length <= 128).slice(0, 5000), include_common_candidates: true }) });
+                const payload = await response.json().catch(() => ({}));
+                if (!response.ok) { const detail = Array.isArray(payload.detail) ? payload.detail.map(x => x.msg || 'Invalid input').join('; ') : (payload.detail || 'HTTP ' + response.status); throw new Error(detail); }
+                lastAssessmentResult = payload; refreshAuditReport();
+                const summary = payload.summary || {};
+                badge.textContent = 'Assessment complete'; stream.textContent = 'FastAPI processed ' + (summary.records || 0) + ' records';
+                pct.textContent = '100%'; bar.style.width = '100%'; speed.textContent = (summary.candidate_count || 0) + ' candidates';
+                time.textContent = formatHumanTime(summary.elapsed_seconds || 0); document.getElementById('simPoolMetric').textContent = 'Bounded API';
+                outcome.textContent = (summary.verified_matches || 0) + ' verified candidate match(es) across ' + (summary.records || 0) + ' parsed record(s). No match does not prove password strength. Review the findings report.';
+                showStudioToast('Backend assessment completed.');
+            } catch (error) {
+                badge.textContent = 'Assessment failed'; stream.textContent = 'Backend request failed'; pct.textContent = '—'; bar.style.width = '0%';
+                time.textContent = 'Unavailable'; outcome.textContent = 'Assessment failed: ' + error.message + '. Confirm the FastAPI service is running and try again.';
+                showStudioToast('Backend assessment failed.');
+            }
+        }
+        // MODULE 05: strength_analyzer.py exact port
+        const ANALYZER_COMMON = new Set([
+            'password', '123456', '123456789', 'qwerty', 'letmein', 'welcome',
+            'admin', 'iloveyou', 'monkey', 'dragon', 'football', '111111',
+            'abc123', 'password1', '12345678'
+        ]);
+
+        function setStrengthPreset(val) {
+            document.getElementById('strengthPwdInput').value = val;
+            evaluatePasswordStrength();
+        }
+
+        function evaluatePasswordStrength() {
+            const pwd = document.getElementById('strengthPwdInput').value;
+            const lower = (pwd.match(/[a-z]/g) || []).length;
+            const upper = (pwd.match(/[A-Z]/g) || []).length;
+            const digits = (pwd.match(/[0-9]/g) || []).length;
+            const symbols = (pwd.match(/[^a-zA-Z0-9]/g) || []).length;
+
+            document.querySelector('#statLower div:last-child').textContent = lower;
+            document.querySelector('#statUpper div:last-child').textContent = upper;
+            document.querySelector('#statDigit div:last-child').textContent = digits;
+            document.querySelector('#statSymbol div:last-child').textContent = symbols;
+
+            let pool = 0;
+            if (lower) pool += 26;
+            if (upper) pool += 26;
+            if (digits) pool += 10;
+            if (symbols) pool += 33;
+            const effectivePool = pool || 1;
+            document.getElementById('poolSizeText').textContent = pool;
+
+            const entropy = pwd.length ? Number((pwd.length * Math.log2(effectivePool)).toFixed(2)) : 0;
+
+            const issues = [];
+            const lowerPwd = pwd.toLowerCase();
+            if (ANALYZER_COMMON.has(lowerPwd)) issues.push('Exact match to a known top-used password list');
+            if (/(.)\1{2,}/.test(pwd)) issues.push("Contains 3+ repeated characters in a row (e.g. 'aaa')");
+            if (/(012|123|234|345|456|567|678|789|890)/.test(pwd)) issues.push('Contains a sequential number run');
+            if (/(qwerty|asdf|zxcv)/.test(lowerPwd)) issues.push('Contains a keyboard-walk pattern');
+            if (/^\d{4}$/.test(pwd) || /(19|20)\d{2}$/.test(pwd)) issues.push('Ends in what looks like a birth year or simple date');
+            if (pwd.length > 0 && pwd.length < 8) issues.push('Shorter than the commonly recommended 8-character minimum');
+            if (pwd.length > 0 && (!upper || !lower)) issues.push('Missing mixed case (all one case)');
+            if (pwd.length > 0 && !digits) issues.push('No digits used');
+            if (pwd.length > 0 && !symbols) issues.push('No special characters used');
+
+            let rating = 'Very Weak';
+            if (!pwd) rating = 'Awaiting Input';
+            else if (ANALYZER_COMMON.has(lowerPwd) || entropy < 28) rating = 'Very Weak';
+            else if (entropy < 36 || issues.length >= 3) rating = 'Weak';
+            else if (entropy < 60 || issues.length >= 1) rating = 'Moderate';
+            else if (entropy < 80) rating = 'Strong';
+            else rating = 'Very Strong';
+
+            const score = Math.min(100, Math.round((entropy / 105) * 100));
+            document.getElementById('entropyRingNum').textContent = entropy;
+            document.getElementById('strengthScoreLabel').textContent = `${score} / 100`;
+
+            const ring = document.getElementById('entropyRingCircle');
+            ring.style.strokeDashoffset = 201 - (201 * score) / 100;
+
+            const title = document.getElementById('strengthTitle');
+            const segs = [document.getElementById('seg1'), document.getElementById('seg2'), document.getElementById('seg3'), document.getElementById('seg4')];
+            segs.forEach(s => s.className = 'rounded-full bg-white/15 transition-colors duration-300');
+
+            if (!pwd) {
+                title.textContent = 'Awaiting Input';
+                title.className = 'text-taupe';
+                ring.style.stroke = '#9EA6BC';
+            } else if (rating === 'Very Weak' || rating === 'Weak') {
+                title.textContent = `${rating} — Upper bound ~${entropy} bits`;
+                title.className = 'text-merlot';
+                ring.style.stroke = '#C97A8B';
+                segs[0].className = 'rounded-full bg-merlot transition-colors duration-300';
+            } else if (rating === 'Moderate') {
+                title.textContent = `Moderate — Upper bound ~${entropy} bits`;
+                title.className = 'text-bronze';
+                ring.style.stroke = '#D6DCEB';
+                segs[0].className = segs[1].className = 'rounded-full bg-bronze transition-colors duration-300';
+            } else if (rating === 'Strong') {
+                title.textContent = `Strong — Upper bound ~${entropy} bits`;
+                title.className = 'text-slateindigo';
+                ring.style.stroke = '#B7B3D6';
+                segs[0].className = segs[1].className = segs[2].className = 'rounded-full bg-slateindigo transition-colors duration-300';
+            } else {
+                title.textContent = `Very Strong — Upper bound ~${entropy} bits`;
+                title.className = 'text-espresso';
+                ring.style.stroke = '#F3F5FA';
+                segs.forEach(s => s.className = 'rounded-full bg-espresso transition-colors duration-300');
+            }
+
+            const recs = [];
+            if (pwd.length < 12) recs.push('Use at least 12 characters - length matters more than symbol-stuffing.');
+            if (issues.some(i => i.includes('mixed case'))) recs.push('Mix uppercase and lowercase unpredictably, not just a capital first letter.');
+            if (issues.some(i => i.includes('No digits') || i.includes('No special'))) recs.push('Add digits and symbols in the middle of the password, not just appended at the end.');
+            if (issues.some(i => i.includes('known top-used') || i.includes('keyboard-walk') || i.includes('sequential'))) recs.push('Avoid dictionary words, keyboard patterns, and sequential characters entirely.');
+            if (issues.some(i => i.includes('birth year'))) recs.push("Don't anchor passwords to personal dates - these are the first thing checked in a targeted attack.");
+            if (!recs.length) recs.push('Looks solid - consider a passphrase (4+ random words) for even easier-to-remember strength.');
+
+            const combinedList = [
+                ...issues.map(i => `<span class="text-merlot font-semibold">Issue:</span> ${escapeHtml(i)}`),
+                ...recs.map(r => `<span class="text-slateindigo font-semibold">Fix:</span> ${escapeHtml(r)}`)
+            ];
+            document.getElementById('weaknessAlertsList').innerHTML = combinedList.map(item => `<li>${item}</li>`).join('');
+        }
+
+        // Reports are rendered only from the latest backend assessment.
+        function refreshAuditReport() {
+            const findings = lastAssessmentResult?.findings || [], summary = lastAssessmentResult?.summary || {};
+            const audited = document.getElementById('repAuditedCount'), matched = document.getElementById('repCrackedCount');
+            const candidates = document.getElementById('repWordlistSize'), tbody = document.getElementById('reportFindingsBody');
+            if (audited) audited.textContent = (summary.records || 0) + ' records';
+            if (matched) matched.textContent = (summary.verified_matches || 0) + ' verified matches';
+            if (candidates) candidates.textContent = (summary.candidate_count || 0) + ' candidates';
+            if (!tbody) return;
+            if (!findings.length) { tbody.innerHTML = '<tr><td colspan="4" class="py-6 px-4 text-center text-taupe">Run a backend assessment to populate evidence-based findings.</td></tr>'; return; }
+            const labels = { verified_match: 'Candidate verified', not_found_in_candidates: 'No candidate match', not_verified: 'Format identified; verification unavailable', not_testable: 'Locked / not testable' };
+            tbody.innerHTML = findings.map(function(item) {
+                const v = item.verification || {}, h = item.hash_info || {}, q = item.password_quality;
+                const status = labels[v.status] || 'Review required';
+                const mitigation = q ? q.rating + ': ' + ((q.issues || []).join(' ') || 'Review password policy and use a password manager.') : (h.note || 'Manual review required; no strength conclusion is available.');
+                const flagged = v.status === 'verified_match' || h.risk === 'high';
+                return '<tr><td class="py-2.5 px-4 font-mono font-bold text-espresso">' + escapeHtml(item.username || 'Unknown record') + '</td><td class="py-2.5 px-4 font-mono text-espresso">' + escapeHtml(h.algorithm || 'Unknown') + '</td><td class="py-2.5 px-4 font-semibold ' + (flagged ? 'text-merlot' : 'text-slateindigo') + '">' + escapeHtml(status) + '</td><td class="py-2.5 px-4 text-taupe">' + escapeHtml(mitigation) + '</td></tr>';
+            }).join('');
+        }
+        function downloadPlainAuditTxt() {
+            if (!lastAssessmentResult?.report) { showStudioToast('Run a backend assessment before exporting.'); return; }
+            const blob = new Blob([lastAssessmentResult.report], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url;
+            a.download = 'AegisVault_Assessment_Report.txt'; a.click(); URL.revokeObjectURL(url);
+            showStudioToast('Exported backend assessment report.');
+        }
+        function exportHtmlPrintReport() {
+            if (!lastAssessmentResult?.findings) { showStudioToast('Run a backend assessment before exporting.'); return; }
+            refreshAuditReport();
+            const stamp = new Date().toLocaleString(), summary = lastAssessmentResult.summary || {};
+            const rows = document.getElementById('reportFindingsBody').innerHTML;
+            const report = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>AegisVault Assessment Report</title><style>body{font-family:system-ui,sans-serif;background:#F7F3EE;color:#231720;max-width:900px;margin:36px auto;padding:24px;line-height:1.6}.card{background:#FFFCF8;border:1px solid #E5DCD0;border-radius:20px;padding:32px}table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13px}th,td{border:1px solid #E5DCD0;padding:10px;text-align:left}th{background:#EFE7DE}</style></head><body><div class="card"><h1>AegisVault — Credential Security Assessment</h1><p>Prepared by Ishan Bhat • Chanakya University Security Internship • ' + escapeHtml(stamp) + '</p><p>Scope: authorised offline records supplied by the operator. No live extraction or unrestricted brute-force operation.</p><p>Records: ' + Number(summary.records || 0) + ' | Verified matches: ' + Number(summary.verified_matches || 0) + ' | Candidates: ' + Number(summary.candidate_count || 0) + '</p><table><thead><tr><th>Account</th><th>Hash Format</th><th>Assessment Result</th><th>Recommendation / Note</th></tr></thead><tbody>' + rows + '</tbody></table><p>Only raw SHA-256 candidate verification is enabled. An unmatched candidate list does not establish password strength. Prefer Argon2id or another maintained adaptive password-hashing scheme with unique salts.</p></div><script>window.onload=function(){window.print()};<\\/script></body></html>';
+            const blob = new Blob([report], { type: 'text/html;charset=utf-8' });
+            window.open(URL.createObjectURL(blob), '_blank', 'noopener,noreferrer');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('auditDateStamp').textContent = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            loadSafeCandidateDemo();
+            loadHashPreset('synthetic', true);
+            populateSimTargets();
+            evaluatePasswordStrength();
+            goToSlide(0);
+            updateNavUnderline(true);
+            requestAnimationFrame(animateStudioPhysics);
+        });
+    </script>
+</body>
+</html>)) return { algo: 'bcrypt', salt: 'Salted', rating: 'Adaptive hash', badge: 'bg-white/10 text-slateindigo border border-white/20', weak: false };
+            if (digest.startsWith('$1$')) return { algo: 'MD5 ($1$)', salt: 'Legacy Salt', rating: 'Vulnerable', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            if (/^[a-fA-F0-9]{32}$/.test(digest)) {
+                const hasActiveLM = lmDigest && /^[a-fA-F0-9]{32}$/.test(lmDigest) && lmDigest.toLowerCase() !== 'aad3b435b51404eeaad3b435b51404ee';
+                return { algo: hasActiveLM ? 'Windows NTLM + LM' : 'MD5 or NTLM (32 hex)', salt: hasActiveLM ? 'Unsalted + Legacy LM' : 'Unsalted', rating: 'Critical Risk', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            }
+            if (/^[a-fA-F0-9]{40}$/.test(digest)) return { algo: 'SHA-1 (40 hex)', salt: 'Unsalted', rating: 'Vulnerable', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            if (/^[a-fA-F0-9]{64}$/.test(digest)) return { algo: 'SHA-256 (64 hex)', salt: 'Unsalted', rating: 'Weak Storage', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            if (/^[a-fA-F0-9]{128}$/.test(digest)) return { algo: 'SHA-512 (128 hex)', salt: 'Unsalted', rating: 'Weak Storage', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true };
+            return { algo: 'Custom / Raw Digest', salt: 'Unverified', rating: 'Audit Review', badge: 'bg-white/10 text-taupe border border-white/20', weak: true };
+        }
+
+        function parseHashInput() {
+            const rawEl = document.getElementById('hashRawInput');
+            if (!rawEl) return;
+            const raw = rawEl.value.trim();
+            const lines = raw ? raw.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')) : [];
+            const list = [];
+
+            lines.forEach((line, index) => {
+                const parts = line.split(':');
+                if (parts.length >= 4 && parts[1].length > 0 && Array.from(parts[1]).every(ch => ch >= '0' && ch <= '9') && /^[a-fA-F0-9]{32}$/.test(parts[3])) {
+                    list.push({ user: parts[0] || `demo_user_${index + 1}`, digest: parts[3], algo: 'NTLM (SAM context)', salt: 'Unsalted', rating: 'Weak Storage', badge: 'bg-merlot/20 text-merlot border border-merlot/30', weak: true });
+                } else if (parts.length >= 2) {
+                    const hf = parts[1];
+                    if (hf === '' || hf === '*' || hf === '!' || hf === '!!' || hf === 'x' || hf.startsWith('!')) return;
+                    list.push({ user: parts[0] || `linux_user_${index + 1}`, digest: hf, ...classifyHashDigest(hf) });
+                } else if (parts.length === 1) {
+                    list.push({ user: `raw_hash_${index + 1}`, digest: parts[0], ...classifyHashDigest(parts[0]) });
+                }
+            });
+
+            extractedHashes = list;
+            lastAssessmentResult = null;
+            populateSimTargets();
+            document.getElementById('parsedHashBadge').textContent = `${list.length} active account${list.length === 1 ? '' : 's'} parsed`;
+
+            const tbody = document.getElementById('hashInspectorTable');
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 px-4 text-center text-taupe">Paste or load a shadow/SAM dump to inspect hashes.</td></tr>`;
+            } else {
+                tbody.innerHTML = list.map(item => `
+                    <tr>
+                        <td class="py-3 px-4 font-mono font-bold text-espresso">${escapeHtml(item.user)}</td>
+                        <td class="py-3 px-4 font-mono text-espresso">${escapeHtml(item.algo)}</td>
+                        <td class="py-3 px-4 text-taupe">${escapeHtml(item.salt)}</td>
+                        <td class="py-3 px-4 font-mono text-taupe">${escapeHtml(item.digest.slice(0, 22))}${item.digest.length > 22 ? '...' : ''}</td>
+                        <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full font-semibold ${item.badge}">${escapeHtml(item.rating)}</span></td>
+                    </tr>
+                `).join('');
+            }
+            refreshAuditReport();
+        }
+
+        // MODULE 04: API-backed bounded candidate verification
+        function populateSimTargets() {
+            const simSelect = document.getElementById('simHashSelect');
+            if (simSelect) simSelect.innerHTML = '<option value="all">All imported records (' + extractedHashes.length + ')</option>';
+        }
+        function formatHumanTime(seconds) { return Number(seconds).toFixed(4) + ' seconds'; }
+        async function runControlledSimulation() {
+            const badge = document.getElementById('simBadge'), stream = document.getElementById('simStreamLine');
+            const pct = document.getElementById('simPctText'), bar = document.getElementById('simBarFill');
+            const speed = document.getElementById('simSpeedMetric'), time = document.getElementById('simTimeMetric');
+            const outcome = document.getElementById('simOutcomeCard');
+            const raw = document.getElementById('hashRawInput')?.value || '';
+            const records = raw.split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith('#'));
+            if (!records.length) { showStudioToast('Import or paste authorised lab records first.'); return; }
+            if (records.length > 100) { showStudioToast('The backend accepts up to 100 records.'); return; }
+            if (!wordlistCandidates.length) generateWordlist();
+            badge.textContent = 'Submitting'; stream.textContent = 'Sending records to FastAPI';
+            pct.textContent = '35%'; bar.style.width = '35%'; speed.textContent = 'Backend'; time.textContent = 'Processing';
+            outcome.textContent = 'The backend is inspecting supplied records and testing a bounded candidate list. No live extraction or brute-force operation is performed.';
+            try {
+                const response = await fetch('/api/assessment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ records: records, candidate_words: wordlistCandidates.filter(value => value.length <= 128).slice(0, 5000), include_common_candidates: true }) });
+                const payload = await response.json().catch(() => ({}));
+                if (!response.ok) { const detail = Array.isArray(payload.detail) ? payload.detail.map(x => x.msg || 'Invalid input').join('; ') : (payload.detail || 'HTTP ' + response.status); throw new Error(detail); }
+                lastAssessmentResult = payload; refreshAuditReport();
+                const summary = payload.summary || {};
+                badge.textContent = 'Assessment complete'; stream.textContent = 'FastAPI processed ' + (summary.records || 0) + ' records';
+                pct.textContent = '100%'; bar.style.width = '100%'; speed.textContent = (summary.candidate_count || 0) + ' candidates';
+                time.textContent = formatHumanTime(summary.elapsed_seconds || 0); document.getElementById('simPoolMetric').textContent = 'Bounded API';
+                outcome.textContent = (summary.verified_matches || 0) + ' verified candidate match(es) across ' + (summary.records || 0) + ' parsed record(s). No match does not prove password strength. Review the findings report.';
+                showStudioToast('Backend assessment completed.');
+            } catch (error) {
+                badge.textContent = 'Assessment failed'; stream.textContent = 'Backend request failed'; pct.textContent = '—'; bar.style.width = '0%';
+                time.textContent = 'Unavailable'; outcome.textContent = 'Assessment failed: ' + error.message + '. Confirm the FastAPI service is running and try again.';
+                showStudioToast('Backend assessment failed.');
+            }
+        }
+        // MODULE 05: strength_analyzer.py exact port
+        const ANALYZER_COMMON = new Set([
+            'password', '123456', '123456789', 'qwerty', 'letmein', 'welcome',
+            'admin', 'iloveyou', 'monkey', 'dragon', 'football', '111111',
+            'abc123', 'password1', '12345678'
+        ]);
+
+        function setStrengthPreset(val) {
+            document.getElementById('strengthPwdInput').value = val;
+            evaluatePasswordStrength();
+        }
+
+        function evaluatePasswordStrength() {
+            const pwd = document.getElementById('strengthPwdInput').value;
+            const lower = (pwd.match(/[a-z]/g) || []).length;
+            const upper = (pwd.match(/[A-Z]/g) || []).length;
+            const digits = (pwd.match(/[0-9]/g) || []).length;
+            const symbols = (pwd.match(/[^a-zA-Z0-9]/g) || []).length;
+
+            document.querySelector('#statLower div:last-child').textContent = lower;
+            document.querySelector('#statUpper div:last-child').textContent = upper;
+            document.querySelector('#statDigit div:last-child').textContent = digits;
+            document.querySelector('#statSymbol div:last-child').textContent = symbols;
+
+            let pool = 0;
+            if (lower) pool += 26;
+            if (upper) pool += 26;
+            if (digits) pool += 10;
+            if (symbols) pool += 33;
+            const effectivePool = pool || 1;
+            document.getElementById('poolSizeText').textContent = pool;
+
+            const entropy = pwd.length ? Number((pwd.length * Math.log2(effectivePool)).toFixed(2)) : 0;
+
+            const issues = [];
+            const lowerPwd = pwd.toLowerCase();
+            if (ANALYZER_COMMON.has(lowerPwd)) issues.push('Exact match to a known top-used password list');
+            if (/(.)\1{2,}/.test(pwd)) issues.push("Contains 3+ repeated characters in a row (e.g. 'aaa')");
+            if (/(012|123|234|345|456|567|678|789|890)/.test(pwd)) issues.push('Contains a sequential number run');
+            if (/(qwerty|asdf|zxcv)/.test(lowerPwd)) issues.push('Contains a keyboard-walk pattern');
+            if (/^\d{4}$/.test(pwd) || /(19|20)\d{2}$/.test(pwd)) issues.push('Ends in what looks like a birth year or simple date');
+            if (pwd.length > 0 && pwd.length < 8) issues.push('Shorter than the commonly recommended 8-character minimum');
+            if (pwd.length > 0 && (!upper || !lower)) issues.push('Missing mixed case (all one case)');
+            if (pwd.length > 0 && !digits) issues.push('No digits used');
+            if (pwd.length > 0 && !symbols) issues.push('No special characters used');
+
+            let rating = 'Very Weak';
+            if (!pwd) rating = 'Awaiting Input';
+            else if (ANALYZER_COMMON.has(lowerPwd) || entropy < 28) rating = 'Very Weak';
+            else if (entropy < 36 || issues.length >= 3) rating = 'Weak';
+            else if (entropy < 60 || issues.length >= 1) rating = 'Moderate';
+            else if (entropy < 80) rating = 'Strong';
+            else rating = 'Very Strong';
+
+            const score = Math.min(100, Math.round((entropy / 105) * 100));
+            document.getElementById('entropyRingNum').textContent = entropy;
+            document.getElementById('strengthScoreLabel').textContent = `${score} / 100`;
+
+            const ring = document.getElementById('entropyRingCircle');
+            ring.style.strokeDashoffset = 201 - (201 * score) / 100;
+
+            const title = document.getElementById('strengthTitle');
+            const segs = [document.getElementById('seg1'), document.getElementById('seg2'), document.getElementById('seg3'), document.getElementById('seg4')];
+            segs.forEach(s => s.className = 'rounded-full bg-white/15 transition-colors duration-300');
+
+            if (!pwd) {
+                title.textContent = 'Awaiting Input';
+                title.className = 'text-taupe';
+                ring.style.stroke = '#9EA6BC';
+            } else if (rating === 'Very Weak' || rating === 'Weak') {
+                title.textContent = `${rating} — Upper bound ~${entropy} bits`;
+                title.className = 'text-merlot';
+                ring.style.stroke = '#C97A8B';
+                segs[0].className = 'rounded-full bg-merlot transition-colors duration-300';
+            } else if (rating === 'Moderate') {
+                title.textContent = `Moderate — Upper bound ~${entropy} bits`;
+                title.className = 'text-bronze';
+                ring.style.stroke = '#D6DCEB';
+                segs[0].className = segs[1].className = 'rounded-full bg-bronze transition-colors duration-300';
+            } else if (rating === 'Strong') {
+                title.textContent = `Strong — Upper bound ~${entropy} bits`;
+                title.className = 'text-slateindigo';
+                ring.style.stroke = '#B7B3D6';
+                segs[0].className = segs[1].className = segs[2].className = 'rounded-full bg-slateindigo transition-colors duration-300';
+            } else {
+                title.textContent = `Very Strong — Upper bound ~${entropy} bits`;
+                title.className = 'text-espresso';
+                ring.style.stroke = '#F3F5FA';
+                segs.forEach(s => s.className = 'rounded-full bg-espresso transition-colors duration-300');
+            }
+
+            const recs = [];
+            if (pwd.length < 12) recs.push('Use at least 12 characters - length matters more than symbol-stuffing.');
+            if (issues.some(i => i.includes('mixed case'))) recs.push('Mix uppercase and lowercase unpredictably, not just a capital first letter.');
+            if (issues.some(i => i.includes('No digits') || i.includes('No special'))) recs.push('Add digits and symbols in the middle of the password, not just appended at the end.');
+            if (issues.some(i => i.includes('known top-used') || i.includes('keyboard-walk') || i.includes('sequential'))) recs.push('Avoid dictionary words, keyboard patterns, and sequential characters entirely.');
+            if (issues.some(i => i.includes('birth year'))) recs.push("Don't anchor passwords to personal dates - these are the first thing checked in a targeted attack.");
+            if (!recs.length) recs.push('Looks solid - consider a passphrase (4+ random words) for even easier-to-remember strength.');
+
+            const combinedList = [
+                ...issues.map(i => `<span class="text-merlot font-semibold">Issue:</span> ${escapeHtml(i)}`),
+                ...recs.map(r => `<span class="text-slateindigo font-semibold">Fix:</span> ${escapeHtml(r)}`)
+            ];
+            document.getElementById('weaknessAlertsList').innerHTML = combinedList.map(item => `<li>${item}</li>`).join('');
+        }
+
+        // Reports are rendered only from the latest backend assessment.
+        function refreshAuditReport() {
+            const findings = lastAssessmentResult?.findings || [], summary = lastAssessmentResult?.summary || {};
+            const audited = document.getElementById('repAuditedCount'), matched = document.getElementById('repCrackedCount');
+            const candidates = document.getElementById('repWordlistSize'), tbody = document.getElementById('reportFindingsBody');
+            if (audited) audited.textContent = (summary.records || 0) + ' records';
+            if (matched) matched.textContent = (summary.verified_matches || 0) + ' verified matches';
+            if (candidates) candidates.textContent = (summary.candidate_count || 0) + ' candidates';
+            if (!tbody) return;
+            if (!findings.length) { tbody.innerHTML = '<tr><td colspan="4" class="py-6 px-4 text-center text-taupe">Run a backend assessment to populate evidence-based findings.</td></tr>'; return; }
+            const labels = { verified_match: 'Candidate verified', not_found_in_candidates: 'No candidate match', not_verified: 'Format identified; verification unavailable', not_testable: 'Locked / not testable' };
+            tbody.innerHTML = findings.map(function(item) {
+                const v = item.verification || {}, h = item.hash_info || {}, q = item.password_quality;
+                const status = labels[v.status] || 'Review required';
+                const mitigation = q ? q.rating + ': ' + ((q.issues || []).join(' ') || 'Review password policy and use a password manager.') : (h.note || 'Manual review required; no strength conclusion is available.');
+                const flagged = v.status === 'verified_match' || h.risk === 'high';
+                return '<tr><td class="py-2.5 px-4 font-mono font-bold text-espresso">' + escapeHtml(item.username || 'Unknown record') + '</td><td class="py-2.5 px-4 font-mono text-espresso">' + escapeHtml(h.algorithm || 'Unknown') + '</td><td class="py-2.5 px-4 font-semibold ' + (flagged ? 'text-merlot' : 'text-slateindigo') + '">' + escapeHtml(status) + '</td><td class="py-2.5 px-4 text-taupe">' + escapeHtml(mitigation) + '</td></tr>';
+            }).join('');
+        }
+        function downloadPlainAuditTxt() {
+            if (!lastAssessmentResult?.report) { showStudioToast('Run a backend assessment before exporting.'); return; }
+            const blob = new Blob([lastAssessmentResult.report], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url;
+            a.download = 'AegisVault_Assessment_Report.txt'; a.click(); URL.revokeObjectURL(url);
+            showStudioToast('Exported backend assessment report.');
+        }
+        function exportHtmlPrintReport() {
+            if (!lastAssessmentResult?.findings) { showStudioToast('Run a backend assessment before exporting.'); return; }
+            refreshAuditReport();
+            const stamp = new Date().toLocaleString(), summary = lastAssessmentResult.summary || {};
+            const rows = document.getElementById('reportFindingsBody').innerHTML;
+            const report = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>AegisVault Assessment Report</title><style>body{font-family:system-ui,sans-serif;background:#F7F3EE;color:#231720;max-width:900px;margin:36px auto;padding:24px;line-height:1.6}.card{background:#FFFCF8;border:1px solid #E5DCD0;border-radius:20px;padding:32px}table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13px}th,td{border:1px solid #E5DCD0;padding:10px;text-align:left}th{background:#EFE7DE}</style></head><body><div class="card"><h1>AegisVault — Credential Security Assessment</h1><p>Prepared by Ishan Bhat • Chanakya University Security Internship • ' + escapeHtml(stamp) + '</p><p>Scope: authorised offline records supplied by the operator. No live extraction or unrestricted brute-force operation.</p><p>Records: ' + Number(summary.records || 0) + ' | Verified matches: ' + Number(summary.verified_matches || 0) + ' | Candidates: ' + Number(summary.candidate_count || 0) + '</p><table><thead><tr><th>Account</th><th>Hash Format</th><th>Assessment Result</th><th>Recommendation / Note</th></tr></thead><tbody>' + rows + '</tbody></table><p>Only raw SHA-256 candidate verification is enabled. An unmatched candidate list does not establish password strength. Prefer Argon2id or another maintained adaptive password-hashing scheme with unique salts.</p></div><script>window.onload=function(){window.print()};<\\/script></body></html>';
+            const blob = new Blob([report], { type: 'text/html;charset=utf-8' });
+            window.open(URL.createObjectURL(blob), '_blank', 'noopener,noreferrer');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('auditDateStamp').textContent = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            loadSafeCandidateDemo();
+            loadHashPreset('synthetic', true);
             populateSimTargets();
             evaluatePasswordStrength();
             goToSlide(0);
