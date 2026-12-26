@@ -504,22 +504,10 @@
                                 <select id="simHashSelect" class="gloss-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs text-espresso" disabled><option>All imported records</option></select>
                             </div>
 
-                            <div class="space-y-1.5">
-                                <span class="block text-xs font-bold text-espresso">Assessment Method</span>
-                                <div class="grid grid-cols-2 gap-2">
-                                    <button type="button" id="modeDictBtn" onclick="setAttackMode('dictionary')" class="gloss-pill-dark py-2.5 px-3 rounded-xl text-xs font-bold transition-colors">Bounded candidate verification</button>
-                                    <button type="button" id="modeBruteBtn" onclick="setAttackMode('bruteforce')" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-white/10 text-espresso border border-white/20 transition-colors">No brute-force mode</button>
-                                </div>
-                            </div>
-
-                            <div class="space-y-1.5">
-                                <span class="block text-xs font-bold text-espresso">Candidate verification limits</span>
-                                <div class="grid grid-cols-2 gap-2 font-mono text-xs">
-                                    <button type="button" data-pool="lower" onclick="togglePool('lower')" class="pool-btn py-2 px-3 rounded-xl font-bold bg-bronze text-champagne border border-white/40 text-left shadow-sm">a&ndash;z (26)</button>
-                                    <button type="button" data-pool="upper" onclick="togglePool('upper')" class="pool-btn py-2 px-3 rounded-xl font-bold bg-bronze text-champagne border border-white/40 text-left shadow-sm">A&ndash;Z (26)</button>
-                                    <button type="button" data-pool="digits" onclick="togglePool('digits')" class="pool-btn py-2 px-3 rounded-xl font-bold bg-bronze text-champagne border border-white/40 text-left shadow-sm">0&ndash;9 (10)</button>
-                                    <button type="button" data-pool="symbols" onclick="togglePool('symbols')" class="pool-btn py-2 px-3 rounded-xl font-bold bg-white/10 text-taupe border border-white/20 text-left">Symbols (32)</button>
-                                </div>
+                            <div class="rounded-xl border border-white/15 bg-white/5 p-4 space-y-2">
+                                <div class="text-xs font-bold text-espresso">Assessment Method</div>
+                                <p class="text-xs text-taupe leading-relaxed">Bounded candidate verification against the imported offline records. Raw SHA-256 is the only enabled verification format; other formats are identified but not tested.</p>
+                                <p class="text-xs text-taupe">Limits: 100 records, 5,000 candidates, 128 characters per candidate.</p>
                             </div>
 
                             <button type="button" onclick="runControlledSimulation()" class="magnetic-btn gloss-pill-rose w-full py-3 rounded-xl text-xs sm:text-sm font-bold">
@@ -1156,10 +1144,6 @@
             const simSelect = document.getElementById('simHashSelect');
             if (simSelect) simSelect.innerHTML = '<option value="all">All imported records (' + extractedHashes.length + ')</option>';
         }
-        let simMode = 'dictionary';
-        const activePools = { lower: true, upper: true, digits: true, symbols: false };
-        function setAttackMode(mode) { simMode = mode; showStudioToast('Only bounded backend candidate verification is available.'); }
-        function togglePool(key) { activePools[key] = !activePools[key]; }
         function formatHumanTime(seconds) { return Number(seconds).toFixed(4) + ' seconds'; }
         async function runControlledSimulation() {
             const badge = document.getElementById('simBadge'), stream = document.getElementById('simStreamLine');
