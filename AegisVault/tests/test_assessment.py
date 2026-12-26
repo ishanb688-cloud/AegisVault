@@ -1,4 +1,5 @@
 import hashlib
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
@@ -139,3 +140,19 @@ def test_dictionary_generation_is_deterministic_and_bounded():
     assert first == second
     assert len(first) <= 50
     assert len(first) == len(set(first))
+
+
+def test_published_synthetic_demo_fixture_is_reproducible():
+    fixture = Path(__file__).parents[1] / "examples" / "synthetic_sha256_digest.txt"
+    digest = fixture.read_text(encoding="utf-8").strip()
+    response = client.post("/api/assessment", json={
+        "records": [digest],
+        "candidate_words": ["password"],
+        "include_common_candidates": False,
+    })
+    assert response.status_code == 200
+    item = response.json()["findings"][0]
+    assert item["verification"]["status"] == "verified_match"
+    assert item["verification"]["match"] is None
+    assert item["verification"]["match_redacted"] is True
+    assert "password" not in response.text
