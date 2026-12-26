@@ -26,7 +26,7 @@ In the interactive API documentation, open POST /api/assessment and use this req
 ```json
 {
   "records": [
-    "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8"
+    "4a808c417b87e425488e7e128c7d796dad3ee79b6a4bbcf3ef308e307de23b70"
   ],
   "candidate_words": [
     "AegisVault-Synthetic-Demo-2026!"
@@ -35,7 +35,7 @@ In the interactive API documentation, open POST /api/assessment and use this req
 }
 ```
 
-The digest is SHA-256 of the public demonstration string "password". It is intentionally weak and synthetic.
+The digest is SHA-256 of the public synthetic demonstration string "AegisVault-Synthetic-Demo-2026!". It is a test fixture, not a real account credential.
 
 Expected result:
 
