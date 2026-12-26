@@ -147,7 +147,7 @@ def test_published_synthetic_demo_fixture_is_reproducible():
     digest = fixture.read_text(encoding="utf-8").strip()
     response = client.post("/api/assessment", json={
         "records": [digest],
-        "candidate_words": ["password"],
+        "candidate_words": ["AegisVault-Synthetic-Demo-2026!"],
         "include_common_candidates": False,
     })
     assert response.status_code == 200
@@ -155,4 +155,4 @@ def test_published_synthetic_demo_fixture_is_reproducible():
     assert item["verification"]["status"] == "verified_match"
     assert item["verification"]["match"] is None
     assert item["verification"]["match_redacted"] is True
-    assert "password" not in response.text
+    assert "AegisVault-Synthetic-Demo-2026!" not in response.text
