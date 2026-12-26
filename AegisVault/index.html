@@ -493,27 +493,27 @@
                             <h2 class="font-serif italic font-bold text-3xl sm:text-4xl text-espresso mt-0.5">Controlled Attack Simulator</h2>
                         </div>
                         <span id="backendEngineBadge" class="frosted-glass px-3.5 py-1.5 rounded-full font-mono text-xs font-bold text-slateindigo">
-                            ENGINE: WEBCRYPTO + LAB DEMO
+                            ENGINE: FASTAPI BACKEND
                         </span>
                     </div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                         <div data-reveal class="frosted-glass lg:col-span-5 rounded-3xl p-6 space-y-4">
                             <div>
-                                <label for="simHashSelect" class="block text-xs font-bold text-espresso mb-1.5">Target Lab Credential</label>
-                                <select id="simHashSelect" class="gloss-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs text-espresso"></select>
+                                <label for="simHashSelect" class="block text-xs font-bold text-espresso mb-1.5">Assessment Scope</label>
+                                <select id="simHashSelect" class="gloss-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs text-espresso" disabled><option>All imported records</option></select>
                             </div>
 
                             <div class="space-y-1.5">
-                                <span class="block text-xs font-bold text-espresso">Attack Methodology</span>
+                                <span class="block text-xs font-bold text-espresso">Assessment Method</span>
                                 <div class="grid grid-cols-2 gap-2">
-                                    <button type="button" id="modeDictBtn" onclick="setAttackMode('dictionary')" class="gloss-pill-dark py-2.5 px-3 rounded-xl text-xs font-bold transition-colors">Dictionary Attack</button>
-                                    <button type="button" id="modeBruteBtn" onclick="setAttackMode('bruteforce')" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-white/10 text-espresso border border-white/20 transition-colors">Incremental Brute-Force</button>
+                                    <button type="button" id="modeDictBtn" onclick="setAttackMode('dictionary')" class="gloss-pill-dark py-2.5 px-3 rounded-xl text-xs font-bold transition-colors">Bounded candidate verification</button>
+                                    <button type="button" id="modeBruteBtn" onclick="setAttackMode('bruteforce')" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-white/10 text-espresso border border-white/20 transition-colors">No brute-force mode</button>
                                 </div>
                             </div>
 
                             <div class="space-y-1.5">
-                                <span class="block text-xs font-bold text-espresso">Brute-Force Keyspace Estimator</span>
+                                <span class="block text-xs font-bold text-espresso">Candidate verification limits</span>
                                 <div class="grid grid-cols-2 gap-2 font-mono text-xs">
                                     <button type="button" data-pool="lower" onclick="togglePool('lower')" class="pool-btn py-2 px-3 rounded-xl font-bold bg-bronze text-champagne border border-white/40 text-left shadow-sm">a&ndash;z (26)</button>
                                     <button type="button" data-pool="upper" onclick="togglePool('upper')" class="pool-btn py-2 px-3 rounded-xl font-bold bg-bronze text-champagne border border-white/40 text-left shadow-sm">A&ndash;Z (26)</button>
@@ -523,13 +523,13 @@
                             </div>
 
                             <button type="button" onclick="runControlledSimulation()" class="magnetic-btn gloss-pill-rose w-full py-3 rounded-xl text-xs sm:text-sm font-bold">
-                                Execute Real Digest Audit
+                                Run Backend Assessment
                             </button>
                         </div>
 
                         <div data-reveal class="frosted-glass lg:col-span-7 rounded-3xl p-6 space-y-5">
                             <div class="flex items-center justify-between border-b border-current/10 pb-3">
-                                <h3 class="text-sm font-extrabold text-espresso">Live Recovery Stream &amp; CPU Hashrate</h3>
+                                <h3 class="text-sm font-extrabold text-espresso">Backend Assessment Status</h3>
                                 <span id="simBadge" class="font-mono text-xs font-bold px-3 py-1 rounded-full bg-white/10 border border-white/20 text-taupe">Ready</span>
                             </div>
 
@@ -545,11 +545,11 @@
 
                             <div class="grid grid-cols-3 gap-3">
                                 <div class="glass-tile rounded-2xl p-3.5">
-                                    <div class="font-mono text-[10px] uppercase text-taupe">Measured Hashrate</div>
+                                    <div class="font-mono text-[10px] uppercase text-taupe">Candidate Set</div>
                                     <div id="simSpeedMetric" class="font-mono text-sm sm:text-base font-extrabold text-espresso mt-1">0 H/s</div>
                                 </div>
                                 <div class="glass-tile rounded-2xl p-3.5">
-                                    <div class="font-mono text-[10px] uppercase text-taupe">Crack / Est. Time</div>
+                                    <div class="font-mono text-[10px] uppercase text-taupe">Backend Runtime</div>
                                     <div id="simTimeMetric" class="font-mono text-sm sm:text-base font-extrabold text-bronze mt-1">&mdash;</div>
                                 </div>
                                 <div class="glass-tile rounded-2xl p-3.5">
@@ -559,7 +559,7 @@
                             </div>
 
                             <div id="simOutcomeCard" class="rounded-2xl bg-white/10 backdrop-blur-md border border-white/25 p-4 text-xs text-taupe leading-relaxed">
-                                Evaluates target hashes against your generated wordlist (`ishan123`, `Tommy2025!`, `xQ9$mP2#vL7!zR4w`) and bounded 4-char incremental brute-force (`ab12`) using WebCrypto SHA-256 digests.
+                                Runs supplied offline records through FastAPI. Verification is bounded to the generated candidate list; no brute-force simulation or live extraction is performed.
                             </div>
                         </div>
                     </div>
@@ -661,13 +661,13 @@
                                 <h3 class="text-lg font-extrabold text-espresso">Credential Assessment &amp; Policy Findings</h3>
                                 <p class="text-xs text-taupe">Prepared by Ishan Bhat &bull; Chanakya University Security Internship &bull; Compiled <span id="auditDateStamp"></span></p>
                             </div>
-                            <span class="font-mono text-xs font-bold px-3 py-1 rounded-full bg-merlot/15 border border-white/25 text-merlot">LAB AUDIT COMPLETE</span>
+                            <span class="font-mono text-xs font-bold px-3 py-1 rounded-full bg-merlot/15 border border-white/25 text-merlot">CONTROLLED LAB ENVIRONMENT</span>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            <div class="glass-tile rounded-2xl p-4"><div class="font-mono text-[10px] uppercase text-taupe">Audited Accounts</div><div id="repAuditedCount" class="text-xl font-extrabold text-espresso mt-1">0 entries</div></div>
-                            <div class="glass-tile rounded-2xl p-4"><div class="font-mono text-[10px] uppercase text-taupe">Cracked / Flagged</div><div id="repCrackedCount" class="text-xl font-extrabold text-merlot mt-1">0 recovered</div></div>
-                            <div class="glass-tile rounded-2xl p-4"><div class="font-mono text-[10px] uppercase text-taupe">Wordlist Candidates</div><div id="repWordlistSize" class="text-xl font-extrabold text-slateindigo mt-1">0 words</div></div>
+                            <div class="glass-tile rounded-2xl p-4"><div class="font-mono text-[10px] uppercase text-taupe">Records Reviewed</div><div id="repAuditedCount" class="text-xl font-extrabold text-espresso mt-1">0 entries</div></div>
+                            <div class="glass-tile rounded-2xl p-4"><div class="font-mono text-[10px] uppercase text-taupe">Verified Matches</div><div id="repCrackedCount" class="text-xl font-extrabold text-merlot mt-1">0 recovered</div></div>
+                            <div class="glass-tile rounded-2xl p-4"><div class="font-mono text-[10px] uppercase text-taupe">Candidates Tested</div><div id="repWordlistSize" class="text-xl font-extrabold text-slateindigo mt-1">0 words</div></div>
                         </div>
 
                         <div class="overflow-x-auto rounded-2xl border border-white/25 bg-white/5 backdrop-blur-md">
@@ -1029,7 +1029,7 @@
         };
 
         let extractedHashes = [];
-        const crackedSessions = new Map();
+        let lastAssessmentResult = null;
         let toastTimer = null;
 
         function showStudioToast(message) {
@@ -1130,7 +1130,9 @@
             });
 
             extractedHashes = list;
-            document.getElementById('parsedHashBadge').textContent = `${list.length} active account${list.length === 1 ? '' : 's'} extracted`;
+            lastAssessmentResult = null;
+            populateSimTargets();
+            document.getElementById('parsedHashBadge').textContent = `${list.length} active account${list.length === 1 ? '' : 's'} parsed`;
 
             const tbody = document.getElementById('hashInspectorTable');
             if (!list.length) {
@@ -1150,12 +1152,46 @@
         }
 
         // MODULE 04: bruteforce_simulator.py & main.py test accounts
-        const LAB_SYNTHETIC_ACCOUNTS = [
-            { id: 'weak_user', label: 'weak_user (ishan123) — SHA-256 Lab Hash', secret: 'ishan123', algo: 'SHA-256 (Lab)', weak: true },
-            { id: 'medium_user', label: 'medium_user (Tommy2025!) — SHA-256 Lab Hash', secret: 'Tommy2025!', algo: 'SHA-256 (Lab)', weak: false },
-            { id: 'strong_user', label: 'strong_user (xQ9$mP2#vL7!zR4w) — SHA-256 Lab Hash', secret: 'xQ9$mP2#vL7!zR4w', algo: 'SHA-256 (Lab)', weak: false },
-            { id: 'demo_short', label: 'demo_short (ab12) — 4-Char Incremental Target', secret: 'ab12', algo: 'SHA-256 (Lab)', weak: true }
-        ];
+        function populateSimTargets() {
+            const simSelect = document.getElementById('simHashSelect');
+            if (simSelect) simSelect.innerHTML = '<option value="all">All imported records (' + extractedHashes.length + ')</option>';
+        }
+        let simMode = 'dictionary';
+        const activePools = { lower: true, upper: true, digits: true, symbols: false };
+        let simTimer = null;
+        function setAttackMode(mode) { simMode = mode; showStudioToast('Only bounded backend candidate verification is available.'); }
+        function togglePool(key) { activePools[key] = !activePools[key]; }
+        function formatHumanTime(seconds) { return Number(seconds).toFixed(4) + ' seconds'; }
+        async function runControlledSimulation() {
+            const badge = document.getElementById('simBadge'), stream = document.getElementById('simStreamLine');
+            const pct = document.getElementById('simPctText'), bar = document.getElementById('simBarFill');
+            const speed = document.getElementById('simSpeedMetric'), time = document.getElementById('simTimeMetric');
+            const outcome = document.getElementById('simOutcomeCard');
+            const raw = document.getElementById('hashRawInput')?.value || '';
+            const records = raw.split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith('#'));
+            if (!records.length) { showStudioToast('Import or paste authorised lab records first.'); return; }
+            if (records.length > 100) { showStudioToast('The backend accepts up to 100 records.'); return; }
+            if (!wordlistCandidates.length) generateWordlist();
+            badge.textContent = 'Submitting'; stream.textContent = 'Sending records to FastAPI';
+            pct.textContent = '35%'; bar.style.width = '35%'; speed.textContent = 'Backend'; time.textContent = 'Processing';
+            outcome.textContent = 'The backend is inspecting supplied records and testing a bounded candidate list. No live extraction or brute-force operation is performed.';
+            try {
+                const response = await fetch('/api/assessment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ records: records, candidate_words: wordlistCandidates.slice(0, 5000), include_common_candidates: true }) });
+                const payload = await response.json().catch(() => ({}));
+                if (!response.ok) { const detail = Array.isArray(payload.detail) ? payload.detail.map(x => x.msg || 'Invalid input').join('; ') : (payload.detail || 'HTTP ' + response.status); throw new Error(detail); }
+                lastAssessmentResult = payload; refreshAuditReport();
+                const summary = payload.summary || {};
+                badge.textContent = 'Assessment complete'; stream.textContent = 'FastAPI processed ' + (summary.records || 0) + ' records';
+                pct.textContent = '100%'; bar.style.width = '100%'; speed.textContent = (summary.candidate_count || 0) + ' candidates';
+                time.textContent = formatHumanTime(summary.elapsed_seconds || 0); document.getElementById('simPoolMetric').textContent = 'Bounded API';
+                outcome.textContent = (summary.verified_matches || 0) + ' verified candidate match(es) across ' + (summary.records || 0) + ' parsed record(s). No match does not prove password strength. Review the findings report.';
+                showStudioToast('Backend assessment completed.');
+            } catch (error) {
+                badge.textContent = 'Assessment failed'; stream.textContent = 'Backend request failed'; pct.textContent = '—'; bar.style.width = '0%';
+                time.textContent = 'Unavailable'; outcome.textContent = 'Assessment failed: ' + error.message + '. Confirm the FastAPI service is running and try again.';
+                showStudioToast('Backend assessment failed.');
+            }
+        }
 
         function populateSimTargets() {
             const simSelect = document.getElementById('simHashSelect');
@@ -1422,109 +1458,39 @@
             document.getElementById('weaknessAlertsList').innerHTML = combinedList.map(item => `<li>${item}</li>`).join('');
         }
 
-        // MODULE 06: report_generator.py integration
+        // Reports are rendered only from the latest backend assessment.
         function refreshAuditReport() {
-            const auditedEl = document.getElementById('repAuditedCount');
-            const crackedEl = document.getElementById('repCrackedCount');
-            const wordsEl = document.getElementById('repWordlistSize');
-            const tbody = document.getElementById('reportFindingsBody');
-
-            const rows = [
-                {
-                    user: 'weak_user (ishan123)',
-                    algo: 'SHA-256 (Lab)',
-                    status: crackedSessions.get('weak_user')?.status || "CRACKED -> 'ishan123' (105 attempts, 0.0002s)",
-                    weak: true,
-                    mitigation: 'Weak (41.36 bits): Enforce 12+ chars, block personal names + sequential runs.'
-                },
-                {
-                    user: 'medium_user (Tommy2025!)',
-                    algo: 'SHA-256 (Lab)',
-                    status: crackedSessions.get('medium_user')?.status || 'NOT cracked (131 attempts)',
-                    weak: false,
-                    mitigation: 'Strong (65.70 bits): Extend from 10 to 12+ chars; avoid predictable year suffixes.'
-                },
-                {
-                    user: 'strong_user (xQ9$mP2#vL7!zR4w)',
-                    algo: 'SHA-256 (Lab)',
-                    status: crackedSessions.get('strong_user')?.status || 'NOT cracked (131 attempts)',
-                    weak: false,
-                    mitigation: 'Very Strong (105.12 bits): Solid entropy; consider 4+ word random passphrases.'
-                },
-                {
-                    user: 'demo_short (ab12)',
-                    algo: 'SHA-256 (Brute-Force)',
-                    status: crackedSessions.get('demo_short')?.status || "CRACKED -> 'ab12' (50,285 attempts, 0.0463s)",
-                    weak: true,
-                    mitigation: 'Critical: Reject short credentials (<12 chars) and store with salted bcrypt/Argon2.'
-                },
-                ...extractedHashes.map(h => ({
-                    user: h.user,
-                    algo: h.algo,
-                    status: h.weak ? 'Vulnerable Hash Primitive' : 'Hardened Salted KDF',
-                    weak: h.weak,
-                    mitigation: h.weak ? 'Migrate legacy MD5/NTLM hashes to salted Argon2id / bcrypt.' : 'Maintain salted KDF and enforce account lockout.'
-                }))
-            ];
-
-            if (auditedEl) auditedEl.textContent = `${rows.length} entries`;
-            const flagged = rows.filter(r => r.weak || r.status.includes('CRACKED')).length;
-            if (crackedEl) crackedEl.textContent = `${flagged} flagged`;
-            if (wordsEl) wordsEl.textContent = `${wordlistCandidates.length} words`;
-
-            if (tbody) {
-                tbody.innerHTML = rows.map(r => `
-                    <tr>
-                        <td class="py-2.5 px-4 font-mono font-bold text-espresso">${escapeHtml(r.user)}</td>
-                        <td class="py-2.5 px-4 font-mono text-espresso">${escapeHtml(r.algo)}</td>
-                        <td class="py-2.5 px-4 font-semibold ${r.weak ? 'text-merlot' : 'text-slateindigo'}">${escapeHtml(r.status)}</td>
-                        <td class="py-2.5 px-4 text-taupe">${escapeHtml(r.mitigation)}</td>
-                    </tr>
-                `).join('');
-            }
+            const findings = lastAssessmentResult?.findings || [], summary = lastAssessmentResult?.summary || {};
+            const audited = document.getElementById('repAuditedCount'), matched = document.getElementById('repCrackedCount');
+            const candidates = document.getElementById('repWordlistSize'), tbody = document.getElementById('reportFindingsBody');
+            if (audited) audited.textContent = (summary.records || 0) + ' records';
+            if (matched) matched.textContent = (summary.verified_matches || 0) + ' verified matches';
+            if (candidates) candidates.textContent = (summary.candidate_count || 0) + ' candidates';
+            if (!tbody) return;
+            if (!findings.length) { tbody.innerHTML = '<tr><td colspan="4" class="py-6 px-4 text-center text-taupe">Run a backend assessment to populate evidence-based findings.</td></tr>'; return; }
+            const labels = { verified_match: 'Candidate verified', not_found_in_candidates: 'No candidate match', not_verified: 'Format identified; verification unavailable', not_testable: 'Locked / not testable' };
+            tbody.innerHTML = findings.map(function(item) {
+                const v = item.verification || {}, h = item.hash_info || {}, q = item.password_quality;
+                const status = labels[v.status] || 'Review required';
+                const mitigation = q ? q.rating + ': ' + ((q.issues || []).join(' ') || 'Review password policy and use a password manager.') : (h.note || 'Manual review required; no strength conclusion is available.');
+                const flagged = v.status === 'verified_match' || h.risk === 'high';
+                return '<tr><td class="py-2.5 px-4 font-mono font-bold text-espresso">' + escapeHtml(item.username || 'Unknown record') + '</td><td class="py-2.5 px-4 font-mono text-espresso">' + escapeHtml(h.algorithm || 'Unknown') + '</td><td class="py-2.5 px-4 font-semibold ' + (flagged ? 'text-merlot' : 'text-slateindigo') + '">' + escapeHtml(status) + '</td><td class="py-2.5 px-4 text-taupe">' + escapeHtml(mitigation) + '</td></tr>';
+            }).join('');
         }
-
         function downloadPlainAuditTxt() {
-            const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
-            const txt = [
-                '============================================================',
-                'PASSWORD SECURITY AUDIT REPORT',
-                `Generated: ${nowStr}`,
-                '============================================================',
-                '',
-                '[1] DICTIONARY ATTACK RESULTS',
-                `  - ${crackedSessions.get('weak_user')?.status || "CRACKED -> 'ishan123' | attempts=105 | time=0.0002s"}`,
-                `  - ${crackedSessions.get('medium_user')?.status || 'NOT cracked | attempts=131 | time=0.0002s'}`,
-                `  - ${crackedSessions.get('strong_user')?.status || 'NOT cracked | attempts=131 | time=0.0002s'}`,
-                '',
-                '[2] BRUTE-FORCE SIMULATION RESULTS',
-                `  - ${crackedSessions.get('demo_short')?.status || "CRACKED -> 'ab12' | attempts=50285 | time=0.0463s"}`,
-                '',
-                '[3] PASSWORD STRENGTH ANALYSIS',
-                '  Password: ishan123 -> Weak (entropy ~41.36 bits, length 8)',
-                '  Password: Tommy2025! -> Strong (entropy ~65.7 bits, length 10)',
-                '  Password: xQ9$mP2#vL7!zR4w -> Very Strong (entropy ~105.12 bits, length 16)',
-                '',
-                '[4] OVERALL RECOMMENDATIONS',
-                '  - Enforce minimum 12-character passwords with mixed character classes.',
-                '  - Block the top-10k common password list at account creation.',
-                '  - Use salted, slow hashing algorithms (bcrypt/Argon2) rather than raw MD5/SHA.',
-                '  - Enable account lockout / rate limiting after repeated failed logins.',
-                '  - Encourage passphrases over complex-but-short passwords.'
-            ].join('\n');
-
-            const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href = url; a.download = 'audit_report.txt'; a.click();
-            URL.revokeObjectURL(url);
-            showStudioToast('Exported audit_report.txt');
+            if (!lastAssessmentResult?.report) { showStudioToast('Run a backend assessment before exporting.'); return; }
+            const blob = new Blob([lastAssessmentResult.report], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url;
+            a.download = 'AegisVault_Assessment_Report.txt'; a.click(); URL.revokeObjectURL(url);
+            showStudioToast('Exported backend assessment report.');
         }
-
         function exportHtmlPrintReport() {
-            const stamp = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-            const tableRows = document.getElementById('reportFindingsBody').innerHTML;
-            const reportHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Password Security Audit Report — AegisVault</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#F7F3EE;color:#231720;max-width:860px;margin:36px auto;padding:24px;line-height:1.6}.card{background:#FFFCF8;border:1px solid #E5DCD0;border-radius:20px;padding:32px}h1{margin:0 0 4px;font-size:24px}.meta{color:#6E5D66;font-size:13px;margin-bottom:20px}table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13px}th,td{border:1px solid #E5DCD0;padding:10px 12px;text-align:left}th{background:#EFE7DE}</style></head><body><div class="card"><h1>Password Security Audit Report</h1><div class="meta">Prepared by Ishan Bhat &bull; Chanakya University Security Internship &bull; Compiled ${escapeHtml(stamp)}</div><p><strong>Assessment Scope:</strong> Controlled lab simulation across ${wordlistCandidates.length} targeted dictionary candidates and ${extractedHashes.length} extracted system hashes.</p><table><thead><tr><th>Account</th><th>Hash Primitive</th><th>Simulation Status</th><th>Recommended Mitigation</th></tr></thead><tbody>${tableRows}</tbody></table><p><strong>Overall Recommendations:</strong> Enforce minimum 12-character passwords with mixed character classes, block the top-10k common password list at account creation, use salted slow hashing algorithms (bcrypt/Argon2), enable account lockout / rate limiting, and encourage passphrases.</p></div><script>window.onload=function(){window.print()};<\/script></body></html>`;
-            const blob = new Blob([reportHtml], { type: 'text/html;charset=utf-8' });
+            if (!lastAssessmentResult?.findings) { showStudioToast('Run a backend assessment before exporting.'); return; }
+            refreshAuditReport();
+            const stamp = new Date().toLocaleString(), summary = lastAssessmentResult.summary || {};
+            const rows = document.getElementById('reportFindingsBody').innerHTML;
+            const report = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>AegisVault Assessment Report</title><style>body{font-family:system-ui,sans-serif;background:#F7F3EE;color:#231720;max-width:900px;margin:36px auto;padding:24px;line-height:1.6}.card{background:#FFFCF8;border:1px solid #E5DCD0;border-radius:20px;padding:32px}table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13px}th,td{border:1px solid #E5DCD0;padding:10px;text-align:left}th{background:#EFE7DE}</style></head><body><div class="card"><h1>AegisVault — Credential Security Assessment</h1><p>Prepared by Ishan Bhat • Chanakya University Security Internship • ' + escapeHtml(stamp) + '</p><p>Scope: authorised offline records supplied by the operator. No live extraction or unrestricted brute-force operation.</p><p>Records: ' + Number(summary.records || 0) + ' | Verified matches: ' + Number(summary.verified_matches || 0) + ' | Candidates: ' + Number(summary.candidate_count || 0) + '</p><table><thead><tr><th>Account</th><th>Hash Format</th><th>Assessment Result</th><th>Recommendation / Note</th></tr></thead><tbody>' + rows + '</tbody></table><p>Only raw SHA-256 candidate verification is enabled. An unmatched candidate list does not establish password strength. Prefer Argon2id or another maintained adaptive password-hashing scheme with unique salts.</p></div><script>window.onload=function(){window.print()};<\\/script></body></html>';
+            const blob = new Blob([report], { type: 'text/html;charset=utf-8' });
             window.open(URL.createObjectURL(blob), '_blank', 'noopener,noreferrer');
         }
 
