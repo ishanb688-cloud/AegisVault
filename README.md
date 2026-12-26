@@ -105,25 +105,30 @@ Strength analysis is performed only when a candidate has actually been verified.
 
 ```text
 AegisVault/
-│
-├── app.py
-├── requirements.txt
+├── .github/
+│   └── workflows/
+│       └── tests.yml
 ├── render.yaml
-│
-├── index.html
-│
-├── core/
-│   ├── __init__.py
-│   ├── models.py
-│   ├── hash_inspector.py
-│   ├── dictionary_engine.py
-│   ├── verification.py
-│   ├── strength_analyzer.py
-│   ├── report.py
-│   └── assessment.py
-│
-└── tests/
-    └── test_assessment.py
+├── README.md
+└── AegisVault/
+    ├── app.py
+    ├── index.html
+    ├── requirements.txt
+    ├── .gitignore
+    ├── SECURITY.md
+    ├── SUBMISSION_DEMO.md
+    ├── core/
+    │   ├── models.py
+    │   ├── hash_inspector.py
+    │   ├── dictionary_engine.py
+    │   ├── verification.py
+    │   ├── strength_analyzer.py
+    │   ├── report.py
+    │   └── assessment.py
+    ├── examples/
+    │   └── synthetic_sha256_digest.txt
+    └── tests/
+        └── test_assessment.py
 ```
 
 ## Installation
