@@ -227,7 +227,7 @@ The GitHub Actions workflow runs the test suite on pushes and pull requests. Tes
 - Malformed-digest redaction and username control-character sanitization.
 - Deterministic bounded candidate generation.
 
-The latest verified GitHub Actions run completed the frontend JavaScript syntax check and passed all 12 automated tests (one non-blocking dependency deprecation warning).
+The latest verified GitHub Actions run completed the frontend JavaScript syntax check and passed all 13 automated tests (one non-blocking dependency deprecation warning).
 
 Test execution and results should be verified in the local environment before presenting the project as fully tested.
 
