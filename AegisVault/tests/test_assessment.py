@@ -4,14 +4,19 @@ from fastapi.testclient import TestClient
 
 from app import app
 from core.dictionary_engine import generate_candidates
+from core.hash_inspector import identify_hash, parse_record
 
 client = TestClient(app)
 
 
-def test_health():
+def test_health_and_security_headers():
     response = client.get("/api/health")
     assert response.status_code == 200
     assert response.json()["status"] == "online"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["referrer-policy"] == "no-referrer"
+    assert response.headers["cache-control"] == "no-store"
 
 
 def test_unified_sha256_match_is_redacted():
@@ -43,24 +48,77 @@ def test_unmatched_candidate_does_not_claim_strong():
     item = response.json()["findings"][0]
     assert item["verification"]["status"] == "not_found_in_candidates"
     assert item["password_quality"] is None
+    assert "does not mean the password is strong" in response.json()["report"]
 
 
-def test_ntlm_is_identified_but_not_verified():
+def test_sam_source_context_identifies_ntlm():
     response = client.post("/api/assessment", json={
-        "records": ["student:1001:aad3b435b51404eeaad3b435b51404ee:8846f7eaee8fb117ad06bdd830b7586c:::"],
+        "records": [
+            "student:1001:aad3b435b51404eeaad3b435b51404ee:8846f7eaee8fb117ad06bdd830b7586c:::"
+        ],
         "include_common_candidates": False,
     })
     item = response.json()["findings"][0]
-    assert item["hash_info"]["algorithm"] == "MD5 or NTLM (ambiguous)"
+    assert item["hash_info"]["algorithm"] == "NTLM"
     assert item["verification"]["status"] == "not_verified"
 
 
-def test_locked_linux_account():
+def test_raw_32_character_digest_remains_ambiguous():
+    info = identify_hash("8846f7eaee8fb117ad06bdd830b7586c")
+    assert info["algorithm"] == "MD5 or NTLM (ambiguous)"
+
+
+def test_locked_linux_account_is_not_testable():
     response = client.post("/api/assessment", json={
         "records": ["student:!$y$j9T$locked:20000:0:99999:7:::"]
     })
     item = response.json()["findings"][0]
     assert item["verification"]["status"] == "not_testable"
+    assert item["hash_info"]["algorithm"] == "Locked / unavailable"
+
+
+def test_unrecognized_record_does_not_echo_digest():
+    marker = "sensitive-unknown-digest-value"
+    response = client.post("/api/assessment", json={
+        "records": [f"student:{marker}:20000:0:99999:7:::"],
+        "include_common_candidates": False,
+    })
+    item = response.json()["findings"][0]
+    assert item["status"] == "unrecognized"
+    assert item["verification"]["status"] == "not_verified"
+    assert marker not in response.text
+
+
+def test_validation_errors_do_not_echo_submitted_secrets():
+    marker = "DO_NOT_ECHO_THIS_CANDIDATE"
+    response = client.post("/api/assessment", json={
+        "records": ["x"] * 101,
+        "candidate_words": [marker],
+    })
+    assert response.status_code == 422
+    assert marker not in response.text
+    assert '"input"' not in response.text
+
+
+def test_username_control_characters_are_removed():
+    parsed = parse_record(
+        "student\nforged:5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8:20000:0:99999:7:::",
+        1,
+    )
+    assert parsed["username"] == "studentforged"
+    assert "\n" not in parsed["username"]
+
+
+def test_comment_lines_are_skipped_and_counted():
+    response = client.post("/api/assessment", json={
+        "records": ["# synthetic comment", "labuser:" + hashlib.sha256(b"demo").hexdigest()],
+        "candidate_words": ["demo"],
+        "include_common_candidates": False,
+    })
+    assert response.status_code == 200
+    assert response.json()["summary"]["records_received"] == 2
+    assert response.json()["summary"]["records"] == 1
+    assert response.json()["summary"]["skipped_records"] == 1
 
 
 def test_request_limits_are_enforced():
